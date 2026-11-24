@@ -1,20 +1,20 @@
-SMASH DAILY - Tuesday, September 15
+SMASH DAILY - Monday, November 23
 
-2 from 2 yesterday. A clean sweep, and no, that is not the usual.
+1 from 1 yesterday. A clean sweep, and no, that is not the usual.
 
-YESTERDAY, GRADED: 2 from 2 (100%)
+YESTERDAY, GRADED: 1 from 1 (100%)
 
 ON COURT TODAY
   Nothing locked in yet.
 
 THE MONEY QUESTION: nothing worth staking today. https://smash-react.vercel.app/risk
 
-COMING UP: 125 days to the Australian Open (hard)
-  ATP: Alexander Zverev 100% (+0)
-  WTA: Elena Rybakina 100% (+0)
+COMING UP: 55 days to the Australian Open (hard)
+  ATP: Jannik Sinner 35% (-1), Carlos Alcaraz 20% (+1), Alexander Zverev 10% (-0)
+  WTA: Elena Rybakina 26% (-1), Mirra Andreeva 14% (-1), Aryna Sabalenka 12% (+0)
   https://smash-react.vercel.app/draw
 
-SEASON: 75% (1,720 of 2,300)
+SEASON: 74% (2,009 of 2,704)
 
 See today's full card: https://smash-react.vercel.app/today
 

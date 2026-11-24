@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-16T22:31:46.397Z",
+  "generatedAt": "2026-11-24T00:21:28.191Z",
   "window": 40,
   "minN": 25,
   "cells": [
@@ -81,7 +81,7 @@
       "label": "WTA hard",
       "engine": "smash",
       "status": "ok",
-      "n": 334,
+      "n": 335,
       "seasonAcc": 80,
       "recentN": 40,
       "recentAcc": 83,
