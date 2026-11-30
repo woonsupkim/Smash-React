@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-24T00:21:52.546Z",
-  "seasonN": 2704,
+  "generatedAt": "2026-11-30T14:17:45.402Z",
+  "seasonN": 2709,
   "lastStreak": {
-    "key": "atp|hard",
-    "len": 17
+    "key": "wta|hard",
+    "len": 6
   },
   "captions": {
-    "weekly": "The week in calls: 14 of 19 winners called.\n\nThe boldest ones that hit, the confident ones that did not, and what backing every single call would have returned.\n\nA good week proves nothing on its own. The point is that we publish the bad ones too: https://smash-react.vercel.app/track-record\n\n#tennis #atp #wta #tennisprediction",
+    "weekly": "The week in calls: 4 of 5 winners called.\n\nThe boldest ones that hit, the confident ones that did not, and what backing every single call would have returned.\n\nA good week proves nothing on its own. The point is that we publish the bad ones too: https://smash-react.vercel.app/track-record\n\n#tennis #atp #wta #tennisprediction",
     "recap": "How yesterday actually went - the calls, the misses, and what backing every one of them would have returned.\n\nWe publish the bad days on the same schedule as the good ones.\n\nThe whole record: https://smash-react.vercel.app/track-record\n\n#tennis #atp #wta #tennisprediction",
     "moments": "The moments worth stopping on: where we split from the market, the calls nobody else made, and the streaks.\n\nAn upset is a disagreement, not a surprise. We say so before play, not after.\n\nWhere we split with the bookmakers: https://smash-react.vercel.app/edge\n\n#tennis #atp #wta #tennisprediction",
     "contender": "Australian Open: who actually wins this, according to 2,000 simulations of the whole draw.\n\nBoth tours, plus who rose and who slid overnight.\n\nRe-priced every day of the tournament, in public: https://smash-react.vercel.app/draw\n\n#tennis #atp #wta #tennisprediction",
@@ -18,27 +18,27 @@
       "type": "title-odds",
       "format": "square",
       "category": "contender",
-      "caption": "Australian Open ATP title odds today: Sinner 35%, Alcaraz 20%, Zverev 10%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
+      "caption": "Australian Open ATP title odds today: Sinner 36%, Alcaraz 21%, Zverev 9%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
       "order": 1,
-      "alt": "Australian Open ATP title odds today: Sinner 35%, Alcaraz 20%, Zverev 10%."
+      "alt": "Australian Open ATP title odds today: Sinner 36%, Alcaraz 21%, Zverev 9%."
     },
     {
       "file": "title-odds-wta.png",
       "type": "title-odds",
       "format": "square",
       "category": "contender",
-      "caption": "Australian Open WTA title odds today: Rybakina 26%, Andreeva 14%, Sabalenka 12%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
+      "caption": "Australian Open WTA title odds today: Rybakina 25%, Andreeva 15%, Sabalenka 13%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
       "order": 2,
-      "alt": "Australian Open WTA title odds today: Rybakina 26%, Andreeva 14%, Sabalenka 12%."
+      "alt": "Australian Open WTA title odds today: Rybakina 25%, Andreeva 15%, Sabalenka 13%."
     },
     {
       "file": "results.png",
       "type": "results",
       "format": "square",
       "category": "recap",
-      "caption": "Receipts from 2026-11-22: called 1 of 1 winners. Season benchmark: 74%. Wins and misses, all public. #tennis #atp #wta #tennisprediction",
+      "caption": "Receipts from 2026-11-29: called 1 of 1 winners. Season benchmark: 74%. Wins and misses, all public. #tennis #atp #wta #tennisprediction",
       "order": 3,
-      "alt": "Receipts from 2026-11-22: called 1 of 1 winners."
+      "alt": "Receipts from 2026-11-29: called 1 of 1 winners."
     },
     {
       "file": "draw-road-atp.png",
@@ -81,34 +81,25 @@
       "type": "weekly",
       "format": "square",
       "category": "weekly",
-      "caption": "The week in calls: 14 of 19 winners called, 2 wins over the bookies. Season benchmark: 74%. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
+      "caption": "The week in calls: 4 of 5 winners called, 1 wins over the bookies. Season benchmark: 74%. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
       "order": 8,
-      "alt": "The week in calls: 14 of 19 winners called, 2 wins over the bookies."
+      "alt": "The week in calls: 4 of 5 winners called, 1 wins over the bookies."
     },
     {
       "file": "weekly-upset.png",
       "type": "weekly-upset",
       "format": "square",
       "category": "weekly",
-      "caption": "Upset of the week: we had Alejandro Tabilo at 61% when the market gave that result 43%. Tabilo beat Sonego 7-6(2) 6-7(7) 7-5. Locked before play, graded in public. https://smash-react.vercel.app/match/alejandro-tabilo-vs-lorenzo-sonego-1246418 #tennis #atp #wta #tennisprediction",
+      "caption": "Upset of the week: we had Cameron Norrie at 64% when the market gave that result 46%. Norrie beat Struff 6-3 3-6 6-2. Locked before play, graded in public. https://smash-react.vercel.app/match/cameron-norrie-vs-jan-lennard-struff-1311076 #tennis #atp #wta #tennisprediction",
       "order": 9,
-      "alt": "Upset of the week: we had Alejandro Tabilo at 61% when the market gave that result 43%."
-    },
-    {
-      "file": "weekly-market.png",
-      "type": "weekly-market",
-      "format": "square",
-      "category": "weekly",
-      "caption": "Us vs the bookmakers this week: 72% to 61% across 18 priced matches, same fixtures for both. Our week. https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
-      "order": 10,
-      "alt": "Us vs the bookmakers this week: 72% to 61% across 18 priced matches, same fixtures for both."
+      "alt": "Upset of the week: we had Cameron Norrie at 64% when the market gave that result 46%."
     },
     {
       "file": "cover-weekly.png",
       "type": "carousel-cover",
       "format": "square",
       "category": "weekly",
-      "caption": "The week in calls: 14 of 19 winners. The bold ones that hit, the confident ones that did not, and what backing every call would have returned. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
+      "caption": "The week in calls: 4 of 5 winners. The bold ones that hit, the confident ones that did not, and what backing every call would have returned. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
       "order": 0,
       "alt": "Weekly recap carousel cover."
     },
@@ -126,17 +117,17 @@
       "type": "streak",
       "format": "square",
       "category": "moments",
-      "caption": "17 straight ATP hard-court winners called. Deployed calls, graded in public - streaks end, receipts don't. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
-      "order": 8,
-      "alt": "Streak card: 17 consecutive correct calls on ATP hard."
+      "caption": "6 straight WTA hard-court winners called. Deployed calls, graded in public - streaks end, receipts don't. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
+      "order": 10,
+      "alt": "Streak card: 6 consecutive correct calls on WTA hard."
     },
     {
       "file": "edge-dollar.png",
       "type": "edge-dollar-test",
       "format": "square",
       "category": "moments",
-      "caption": "The $10 test: $10 on each side of every one of the 46 matches where we and the betting market picked different winners. Our picks: +$154. Their own favorites: -$159. Same matches, different prices - a split puts us on the longer ticket. Hypothetical, settled at the price stamped before play, not betting advice. Every split graded: https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
-      "order": 9,
+      "caption": "The $10 test: $10 on each side of every one of the 46 matches where we and the betting market picked different winners. Our picks: +$153. Their own favorites: -$159. Same matches, different prices - a split puts us on the longer ticket. Hypothetical, settled at the price stamped before play, not betting advice. Every split graded: https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
+      "order": 11,
       "alt": "The $1 test card: flat-stake payout of our picks versus the market's on 46 disagreements."
     },
     {
@@ -144,9 +135,9 @@
       "type": "edge-split",
       "format": "square",
       "category": "moments",
-      "caption": "We disagreed with the market on Raducanu vs Chwalinska at the Transylvania Open - and the market took this one. Both calls graded in public, like every split this season: https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
-      "order": 10,
-      "alt": "Edge split card: our call versus the market's on Emma Raducanu vs Maja Chwalinska, graded."
+      "caption": "We disagreed with the market on Norrie vs Struff at the Davis Cup, World Group, QF, GBR-GER 2-1 - and the model was right. Both calls graded in public, like every split this season: https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
+      "order": 12,
+      "alt": "Edge split card: our call versus the market's on Cameron Norrie vs Jan-Lennard Struff, graded."
     },
     {
       "file": "pool-promo.png",
@@ -154,7 +145,7 @@
       "format": "square",
       "category": "draw",
       "caption": "Bracket pools are live: build your bracket, lock it, and race your friends - our model enters every pool. Beat the house if you can. #tennis #atp #wta #tennisprediction",
-      "order": 11,
+      "order": 13,
       "alt": "Bracket pools are live: build your bracket, lock it, and race your friends - our model enters every pool."
     },
     {
@@ -163,7 +154,7 @@
       "format": "square",
       "category": "moments",
       "caption": "Hottest racket on the ATP right now: Carlos Alcaraz, 10-0 in recent matches. Their full page: https://smash-react.vercel.app/player/atp/alcar #tennis #atp #wta #tennisprediction",
-      "order": 12,
+      "order": 14,
       "alt": "Hottest racket on the ATP right now: Carlos Alcaraz, 10-0 in recent matches."
     },
     {
@@ -172,7 +163,7 @@
       "format": "square",
       "category": "moments",
       "caption": "Hottest racket on the WTA right now: Elena Rybakina, 9-1 in recent matches. Their full page: https://smash-react.vercel.app/player/wta/rybak #tennis #atp #wta #tennisprediction",
-      "order": 13,
+      "order": 15,
       "alt": "Hottest racket on the WTA right now: Elena Rybakina, 9-1 in recent matches."
     },
     {
@@ -180,26 +171,26 @@
       "type": "countdown",
       "format": "square",
       "category": "hype",
-      "caption": "55 days until the Australian Open. Picks live the moment the draw drops - every one locked before play and graded in public. #tennis #atp #wta #tennisprediction",
-      "order": 14,
-      "alt": "55 days until the Australian Open."
+      "caption": "49 days until the Australian Open. Picks live the moment the draw drops - every one locked before play and graded in public. #tennis #atp #wta #tennisprediction",
+      "order": 16,
+      "alt": "49 days until the Australian Open."
     },
     {
       "file": "hype-surface.png",
       "type": "surface-record",
       "format": "square",
       "category": "hype",
-      "caption": "The Australian Open is played on hard - and hard is where we've graded 1732 matches this season. ATP 75% · WTA 74% (season benchmark). https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
-      "order": 15,
-      "alt": "The Australian Open is played on hard - and hard is where we've graded 1732 matches this season."
+      "caption": "The Australian Open is played on hard - and hard is where we've graded 1735 matches this season. ATP 75% · WTA 74% (season benchmark). https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
+      "order": 17,
+      "alt": "The Australian Open is played on hard - and hard is where we've graded 1735 matches this season."
     },
     {
       "file": "hype-cutoff.png",
       "type": "surface-cutoff",
       "format": "square",
       "category": "hype",
-      "caption": "The Australian Open is on hard, and hard is where we call the least. Our ATP hard cutoff is 61% - the highest we set - because that is where the model has been least reliable. 815 matches cleared it this season and we called 75% of them right. Fewer calls, better ones. https://smash-react.vercel.app/methodology #tennis #atp #wta #tennisprediction",
-      "order": 16,
+      "caption": "The Australian Open is on hard, and hard is where we call the least. Our ATP hard cutoff is 61% - the highest we set - because that is where the model has been least reliable. 819 matches cleared it this season and we called 75% of them right. Fewer calls, better ones. https://smash-react.vercel.app/methodology #tennis #atp #wta #tennisprediction",
+      "order": 18,
       "alt": "Our ATP hard cutoff is 61%, the highest of any surface."
     },
     {
@@ -208,7 +199,7 @@
       "format": "square",
       "category": "hype",
       "caption": "Projected Australian Open ATP favorites from today's rankings - re-priced with every refresh until the draw drops. https://smash-react.vercel.app/draw #tennis #atp #wta #tennisprediction",
-      "order": 17,
+      "order": 19,
       "alt": "Projected Australian Open ATP favorites from today's rankings - re-priced with every refresh until the draw drops."
     },
     {
@@ -217,7 +208,7 @@
       "format": "square",
       "category": "hype",
       "caption": "Projected Australian Open WTA favorites from today's rankings - re-priced with every refresh until the draw drops. https://smash-react.vercel.app/draw #tennis #atp #wta #tennisprediction",
-      "order": 18,
+      "order": 20,
       "alt": "Projected Australian Open WTA favorites from today's rankings - re-priced with every refresh until the draw drops."
     },
     {
@@ -225,9 +216,9 @@
       "type": "countdown",
       "format": "story",
       "category": "hype",
-      "caption": "55 days to the Australian Open. The model is warming up - picks the moment the draw drops. #tennis #atp #wta #tennisprediction",
-      "order": 19,
-      "alt": "55 days to the Australian Open."
+      "caption": "49 days to the Australian Open. The model is warming up - picks the moment the draw drops. #tennis #atp #wta #tennisprediction",
+      "order": 21,
+      "alt": "49 days to the Australian Open."
     },
     {
       "file": "cover-contender.png",

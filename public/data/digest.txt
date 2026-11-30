@@ -1,36 +1,29 @@
-SMASH WEEKLY - Monday, November 16
+SMASH WEEKLY - Monday, November 30
 
-THE WEEK: 14 from 19 (74%)
+THE WEEK: 4 from 5 (80%)
 
 DAY BY DAY
-  Tue: 0/2 (0%)
-  Wed: 2/4 (50%)
-  Thu: 4/4 (100%)
-  Fri: 2/3 (67%)
+  Thu: 2/2 (100%)
   Sat: 1/1 (100%)
-  Sun: 3/3 (100%)
-  Mon: 2/2 (100%)
+  Sun: 1/1 (100%)
 
 BOLD CALLS THAT LANDED
-  + Tabilo (against the market) 7-6(2) 6-7(7) 7-5
-  + Tirante (against the market) 7-6(5) 6-7(5) 6-3
+  + Norrie (against the market) 6-3 3-6 6-2
 
 THE ONES WE GOT WRONG
-  - Ruud lost to Shevchenko 6-7(5) 6-4 6-3
-  - Sabalenka lost to Svitolina 6-3 3-6 6-1
-  - Gauff lost to Noskova 6-3 6-3
+  - Aliassime lost to Lehecka 7-6(4) 6-2
 
 THE WEEK IN MOMENTS
-  - Shevchenko takes out Ruud: No. 99 beats No. 12 - 6-7(5) 6-4 6-3. Nobody had this one.
+  - Lehecka takes out Aliassime: No. 14 beats No. 4 - 7-6(4) 6-2. Nobody had this one.
 
-US VS THE BOOKMAKERS: 72% vs 61% (18 priced matches)
+US VS THE BOOKMAKERS: 80% vs 80% (5 priced matches)
 
-  HEAD TO HEAD on the 2 matches we disagreed on: us 2 right, the book 0 | $1 a side: us $4.22 back, the book $0.00 back on $2 (following us: +$4.22)
+  HEAD TO HEAD on the 2 matches we disagreed on: us 1 right, the book 1 | $1 a side: us $1.99 back, the book $1.69 back on $2 (following us: +$0.30)
 
-FORWARD TEST: 240-76 (1 pending)
+FORWARD TEST: 240-76
 SEASON: 74%
 
-NEXT UP: 63 days to the Australian Open
+NEXT UP: 49 days to the Australian Open
 
 Open the Ledger: https://smash-react.vercel.app/track-record
 
