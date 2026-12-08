@@ -6,7 +6,7 @@ pegul,Jessica Pegula,Jessica,Pegula,4,2,0.61,0.91,0.38,0.50,0.40,0.09,USA,32,39,
 andre,Mirra Andreeva,Mirra,Andreeva,5,2,0.64,0.85,0.42,0.51,0.43,0.08,RUS,19,33,11,9,1,0
 anisi,Amanda Anisimova,Amanda,Anisimova,6,2,0.63,0.84,0.38,0.50,0.41,0.07,USA,25,19,10,6,4,0
 gauff,Cori Gauff,Cori,Gauff,7,2,0.61,0.78,0.40,0.52,0.43,0.08,USA,22,44,12,6,4,0
-svito,Elina Svitolina,Elina,Svitolina,8,2,0.55,0.85,0.36,0.49,0.40,0.07,UKR,32,44,17,6,4,1
+svito,Elina Svitolina,Elina,Svitolina,8,2,0.58,0.87,0.39,0.50,0.40,0.08,UKR,32,44,17,6,4,0
 mucho,Karolina Muchova,Karolina,Muchova,9,2,0.62,0.92,0.37,0.45,0.41,0.09,CZE,30,26,9,6,4,0
 mboko,Victoria Mboko,Victoria,Mboko,10,2,0.65,0.80,0.39,0.48,0.43,0.10,CAN,20,19,6,5,5,0
 benci,Belinda Bencic,Belinda,Bencic,11,2,0.62,0.86,0.36,0.51,0.43,0.05,SUI,29,20,11,4,6,0
@@ -14,11 +14,11 @@ nosko,Linda Noskova,Linda,Noskova,12,2,0.59,0.81,0.34,0.47,0.43,0.15,CZE,22,27,1
 kosty,Marta Kostyuk,Marta,Kostyuk,13,2,0.57,0.82,0.37,0.46,0.40,0.09,UKR,24,15,14,3,7,0
 osaka,Naomi Osaka,Naomi,Osaka,14,2,0.58,0.91,0.35,0.47,0.42,0.16,JPN,29,22,9,7,3,0
 shnai,Diana Shnaider,Diana,Shnaider,15,2,0.66,0.87,0.36,0.49,0.41,0.03,RUS,22,28,17,7,3,0
-jovic,Iva Jovic,Iva,Jovic,16,2,0.61,0.92,0.40,0.48,0.39,0.06,USA,18,32,15,7,3,0
+jovic,Iva Jovic,Iva,Jovic,16,2,0.61,0.92,0.40,0.48,0.39,0.06,USA,19,32,15,7,3,0
 paoli,Jasmine Paolini,Jasmine,Paolini,17,2,0.66,0.90,0.37,0.49,0.37,0.03,ITA,30,14,13,4,6,0
 cirst,Sorana Cirstea,Sorana,Cirstea,18,2,0.59,0.91,0.39,0.48,0.39,0.09,ROU,36,25,14,4,6,0
 alexa,Ekaterina Alexandrova,Ekaterina,Alexandrova,19,2,0.59,0.83,0.36,0.46,0.41,0.11,RUS,32,19,19,6,4,0
-kalin,Anna Kalinskaya,Anna,Kalinskaya,20,2,0.62,0.81,0.35,0.49,0.42,0.05,RUS,27,19,13,6,4,0
+kalin,Anna Kalinskaya,Anna,Kalinskaya,20,2,0.62,0.81,0.35,0.49,0.42,0.05,RUS,28,19,13,6,4,0
 chwal,Maja Chwalinska,Maja,Chwalinska,21,2,0.71,0.90,0.42,0.49,0.40,0.02,POL,25,20,11,8,2,0
 keys,Madison Keys,Madison,Keys,22,2,0.64,0.84,0.35,0.47,0.41,0.10,USA,31,15,11,6,4,0
 bouzk,Marie Bouzkova,Marie,Bouzkova,23,2,0.65,0.86,0.39,0.49,0.38,0.05,CZE,28,20,18,6,4,0
@@ -45,7 +45,7 @@ sakka,Maria Sakkari,Maria,Sakkari,43,2,0.62,0.90,0.38,0.48,0.39,0.08,GRE,31,25,1
 frech,Magdalena Frech,Magdalena,Frech,44,2,0.62,0.93,0.36,0.48,0.37,0.06,POL,28,20,19,5,5,0
 bejle,Sara Bejlek,Sara,Bejlek,45,2,0.63,0.89,0.39,0.48,0.38,0.03,CZE,20,24,13,4,6,0
 cocci,Elisabetta Cocciaretto,Elisabetta,Cocciaretto,46,2,0.65,0.87,0.36,0.46,0.39,0.03,ITA,25,17,11,2,8,0
-marci,Petra Marcinko,Petra,Marcinko,47,2,0.62,0.87,0.39,0.49,0.40,0.06,CRO,20,3,13,2,8,0
+marci,Petra Marcinko,Petra,Marcinko,47,2,0.62,0.87,0.39,0.49,0.40,0.06,CRO,21,3,13,2,8,0
 bartu,Nikola Bartunkova,Nikola,Bartunkova,48,2,0.52,0.87,0.39,0.48,0.42,0.11,CZE,20,29,16,6,4,0
 parry,Diane Parry,Diane,Parry,49,2,0.57,0.88,0.34,0.45,0.38,0.10,FRA,24,24,16,3,7,0
 mcnal,Caty McNally,Caty,McNally,50,2,0.70,0.82,0.40,0.47,0.39,0.03,USA,25,20,16,5,5,0
@@ -62,7 +62,7 @@ boult,Katie Boulter,Katie,Boulter,60,2,0.58,0.81,0.38,0.47,0.40,0.05,GBR,30,20,1
 ruzic,Antonia Ruzic,Antonia,Ruzic,61,2,0.65,0.89,0.37,0.49,0.37,0.04,CRO,23,17,22,5,5,0
 golub,Viktorija Golubic,Viktorija,Golubic,62,2,0.70,0.87,0.39,0.50,0.36,0.01,SUI,34,14,19,3,7,0
 stear,Peyton Stearns,Peyton,Stearns,63,2,0.59,0.86,0.37,0.48,0.39,0.08,USA,25,21,17,6,4,0
-zhang,Shuai Zhang,Shuai,Zhang,64,2,0.76,0.90,0.41,0.62,0.41,0.04,CHN,37,19,18,7,3,1
+zhang,Shuai Zhang,Shuai,Zhang,64,2,0.74,0.91,0.39,0.58,0.43,0.07,CHN,37,22,19,8,2,1
 kasat,Daria Kasatkina,Daria,Kasatkina,65,2,0.66,0.74,0.40,0.50,0.36,0.04,AUS,29,12,14,4,6,0
 kalin1,Anhelina Kalinina,Anhelina,Kalinina,66,2,0.63,0.84,0.33,0.49,0.38,0.04,UKR,29,8,13,3,7,0
 yastr,Dayana Yastremska,Dayana,Yastremska,67,2,0.59,0.82,0.36,0.44,0.38,0.07,UKR,26,12,18,5,5,0
@@ -78,10 +78,10 @@ lys,Eva Lys,Eva,Lys,76,2,0.67,0.78,0.39,0.49,0.36,0.02,GER,24,5,14,2,8,0
 snigu,Daria Snigur,Daria,Snigur,77,2,0.73,0.86,0.42,0.53,0.38,0.02,UKR,24,35,14,5,5,0
 korpa,Tamara Korpatsch,Tamara,Korpatsch,78,2,0.59,0.86,0.40,0.51,0.37,0.05,GER,31,9,13,3,7,0
 towns,Taylor Townsend,Taylor,Townsend,79,2,0.65,0.90,0.37,0.43,0.41,0.11,USA,30,18,9,6,4,0
-jacqu,Elsa Jacquemot,Elsa,Jacquemot,80,2,0.59,0.80,0.36,0.47,0.40,0.12,FRA,23,17,23,7,3,0
+jacqu,Elsa Jacquemot,Elsa,Jacquemot,80,2,0.66,0.89,0.32,0.36,0.39,0.07,FRA,23,18,24,6,4,1
 parks,Alycia Parks,Alycia,Parks,81,2,0.54,0.77,0.34,0.43,0.41,0.17,USA,25,24,25,5,5,0
 tagge,Lilli Tagger,Lilli,Tagger,82,2,0.65,0.89,0.37,0.49,0.41,0.11,AUT,18,31,14,6,4,0
-karta,Sonay Kartal,Sonay,Kartal,83,2,0.66,0.94,0.40,0.50,0.40,0.04,GBR,25,19,9,7,3,0
+karta,Sonay Kartal,Sonay,Kartal,83,2,0.69,0.85,0.39,0.53,0.39,0.03,GBR,25,21,10,7,3,1
 putin,Yulia Putintseva,Yulia,Putintseva,84,2,0.69,0.92,0.37,0.51,0.38,0.03,KAZ,31,22,15,7,3,0
 zakha,Anastasia Zakharova,Anastasia,Zakharova,85,2,0.67,0.87,0.37,0.52,0.39,0.03,RUS,24,32,26,5,5,0
 wang1,Xiyu Wang,Xiyu,Wang,86,2,0.68,0.87,0.39,0.51,0.41,0.03,CHN,25,22,8,5,5,0
@@ -103,7 +103,7 @@ volyn,Katie Volynets,Katie,Volynets,101,2,0.76,0.93,0.40,0.50,0.35,0.02,USA,24,2
 volyn1,Katie Volynets,Katie,Volynets,101,2,0.76,0.93,0.40,0.50,0.35,0.02,USA,24,25,20,4,6,0
 krueg,Ashlyn Krueger,Ashlyn,Krueger,102,2,0.64,0.80,0.35,0.46,0.39,0.10,USA,22,18,18,7,3,0
 vande,Hanne Vandewinkel,Hanne,Vandewinkel,103,2,0.62,0.82,0.41,0.50,0.42,0.09,BEL,22,37,9,8,2,0
-semen,Darja Semenistaja,Darja,Semenistaja,104,2,0.63,0.94,0.39,0.47,0.35,0.04,LAT,24,11,14,3,7,0
+semen,Darja Semenistaja,Darja,Semenistaja,104,2,0.63,0.94,0.39,0.47,0.35,0.04,LAT,24,11,14,7,3,0
 kenin,Sofia Kenin,Sofia,Kenin,105,2,0.65,0.84,0.30,0.47,0.39,0.03,USA,28,6,19,2,8,0
 jones,Francesca Jones,Francesca,Jones,106,2,0.64,0.86,0.34,0.45,0.40,0.05,GBR,26,9,7,6,4,0
 queve,Kaitlin Quevedo,Kaitlin,Quevedo,107,2,0.61,0.91,0.37,0.48,0.39,0.07,ESP,20,18,10,8,2,0
