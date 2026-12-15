@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-08T02:37:28.226Z",
-  "seasonN": 2709,
+  "generatedAt": "2026-12-15T10:21:05.672Z",
+  "seasonN": 2711,
   "lastStreak": {
     "key": "wta|hard",
     "len": 6
@@ -18,18 +18,18 @@
       "type": "title-odds",
       "format": "square",
       "category": "contender",
-      "caption": "Australian Open ATP title odds today: Sinner 35%, Alcaraz 21%, Zverev 9%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
+      "caption": "Australian Open ATP title odds today: Sinner 35%, Alcaraz 20%, Zverev 8%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
       "order": 1,
-      "alt": "Australian Open ATP title odds today: Sinner 35%, Alcaraz 21%, Zverev 9%."
+      "alt": "Australian Open ATP title odds today: Sinner 35%, Alcaraz 20%, Zverev 8%."
     },
     {
       "file": "title-odds-wta.png",
       "type": "title-odds",
       "format": "square",
       "category": "contender",
-      "caption": "Australian Open WTA title odds today: Rybakina 26%, Andreeva 15%, Sabalenka 12%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
+      "caption": "Australian Open WTA title odds today: Rybakina 25%, Andreeva 16%, Swiatek 12%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
       "order": 2,
-      "alt": "Australian Open WTA title odds today: Rybakina 26%, Andreeva 15%, Sabalenka 12%."
+      "alt": "Australian Open WTA title odds today: Rybakina 25%, Andreeva 16%, Swiatek 12%."
     },
     {
       "file": "results.png",
@@ -162,25 +162,25 @@
       "type": "countdown",
       "format": "square",
       "category": "hype",
-      "caption": "41 days until the Australian Open. Picks live the moment the draw drops - every one locked before play and graded in public. #tennis #atp #wta #tennisprediction",
+      "caption": "34 days until the Australian Open. Picks live the moment the draw drops - every one locked before play and graded in public. #tennis #atp #wta #tennisprediction",
       "order": 13,
-      "alt": "41 days until the Australian Open."
+      "alt": "34 days until the Australian Open."
     },
     {
       "file": "hype-surface.png",
       "type": "surface-record",
       "format": "square",
       "category": "hype",
-      "caption": "The Australian Open is played on hard - and hard is where we've graded 1735 matches this season. ATP 75% · WTA 74% (season benchmark). https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
+      "caption": "The Australian Open is played on hard - and hard is where we've graded 1737 matches this season. ATP 75% · WTA 74% (season benchmark). https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
       "order": 14,
-      "alt": "The Australian Open is played on hard - and hard is where we've graded 1735 matches this season."
+      "alt": "The Australian Open is played on hard - and hard is where we've graded 1737 matches this season."
     },
     {
       "file": "hype-cutoff.png",
       "type": "surface-cutoff",
       "format": "square",
       "category": "hype",
-      "caption": "The Australian Open is on hard, and hard is where we call the least. Our ATP hard cutoff is 61% - the highest we set - because that is where the model has been least reliable. 819 matches cleared it this season and we called 75% of them right. Fewer calls, better ones. https://smash-react.vercel.app/methodology #tennis #atp #wta #tennisprediction",
+      "caption": "The Australian Open is on hard, and hard is where we call the least. Our ATP hard cutoff is 61% - the highest we set - because that is where the model has been least reliable. 821 matches cleared it this season and we called 75% of them right. Fewer calls, better ones. https://smash-react.vercel.app/methodology #tennis #atp #wta #tennisprediction",
       "order": 15,
       "alt": "Our ATP hard cutoff is 61%, the highest of any surface."
     },
@@ -207,9 +207,9 @@
       "type": "countdown",
       "format": "story",
       "category": "hype",
-      "caption": "41 days to the Australian Open. The model is warming up - picks the moment the draw drops. #tennis #atp #wta #tennisprediction",
+      "caption": "34 days to the Australian Open. The model is warming up - picks the moment the draw drops. #tennis #atp #wta #tennisprediction",
       "order": 18,
-      "alt": "41 days to the Australian Open."
+      "alt": "34 days to the Australian Open."
     },
     {
       "file": "cover-contender.png",

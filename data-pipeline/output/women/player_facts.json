@@ -947,7 +947,7 @@
   },
   "frech": {
     "country": "POL",
-    "age": 28,
+    "age": 29,
     "yearRecord": {
       "hard": {
         "w": 20,
@@ -1959,7 +1959,7 @@
   },
   "walte": {
     "country": "SUI",
-    "age": 25,
+    "age": 26,
     "yearRecord": {
       "hard": {
         "w": 11,
@@ -2072,7 +2072,7 @@
     "age": 23,
     "yearRecord": {
       "hard": {
-        "w": 20,
+        "w": 21,
         "l": 13
       },
       "clay": {
@@ -2099,7 +2099,7 @@
       },
       "clay": {
         "w": 13,
-        "l": 10
+        "l": 11
       },
       "grass": {
         "w": 16,
@@ -2107,8 +2107,8 @@
       }
     },
     "recentForm": {
-      "w": 7,
-      "l": 3
+      "w": 6,
+      "l": 4
     }
   },
   "arang": {
