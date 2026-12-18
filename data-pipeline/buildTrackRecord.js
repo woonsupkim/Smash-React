@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
 const { buildTimeline, predElo, expected, parseSets, setEloParams, eloParamsFor } = require('./eloCore');
-const { applyCalib, logLoss, marketProb, blendP } = require('./lib/evalCore');
+const { applyCalib, logLoss, marketProb, blendP, applyPairTilt } = require('./lib/evalCore');
 const { matchProb, matchDetail } = require('./lib/analyticProb');
 const { slamsForYear } = require('./lib/slamCalendar');
 const { isDeployTier } = require('./lib/events');
@@ -275,7 +275,16 @@ function evaluate(ctx, rec) {
   // the per-tour Platt recalibration (engineConfig calibration).
   const w = (ENGINE.weights[tour] && ENGINE.weights[tour][surface]) || { ws: 0.5, we: 0.5, wr: 0 };
   const h2hProbP1 = h2hProb && h2hProb.has(rec.ident) ? h2hProb.get(rec.ident) : null;
-  const smashProbP1 = calibrate(blendP(w, { probP1, eloProbP1, rankProbP1, h2hProbP1 }), tour);
+  // The graded SMASH probability must be the DEPLOYED probability:
+  // calibrated blend plus the pair-surface tilt buildPredictions applies
+  // to live picks (Dec 2026). Grading the un-tilted blend would publish a
+  // track record for a model nobody is shown, and engine selection and
+  // call thresholds would be derived from the wrong probabilities. The
+  // pre-tilt blend is stored as blendProbP1 so tunePairTilt can refit b
+  // without double-counting the tilt already in smashProbP1.
+  const blendProbP1 = calibrate(blendP(w, { probP1, eloProbP1, rankProbP1, h2hProbP1 }), tour);
+  const tiltB = (ENGINE.pairTilt && ENGINE.pairTilt.b && ENGINE.pairTilt.b[tour] && ENGINE.pairTilt.b[tour][surface]) || 0;
+  const smashProbP1 = applyPairTilt(blendProbP1, h2hProbP1 == null ? 0.5 : h2hProbP1, tiltB);
   const smashFavorite = smashProbP1 >= 0.5 ? p1 : p2;
 
   // Predicted scoreline for BOTH winner orientations (the most likely
@@ -309,6 +318,7 @@ function evaluate(ctx, rec) {
     eloProbP1: r3(eloProbP1),
     h2hProbP1: h2hProbP1 == null ? null : Math.round(h2hProbP1 * 1000) / 1000, eloCorrect: eloFavorite === winner,
     rankProbP1: r3(rankProbP1),
+    blendProbP1: r3(blendProbP1),
     smashProbP1: r3(smashProbP1), smashFavorite, smashCorrect: smashFavorite === winner,
     predScore, predScoreP1Win, predScoreP2Win,
     rankPick, rankCorrect: rankPick === winner,
@@ -331,7 +341,7 @@ const outPath = path.join(__dirname, '..', 'public', 'data', 'track_record.json'
 // `row` versions the per-row SCHEMA (fields like predScoreP1Win that the
 // annotation pass depends on): bump it whenever a new per-row field is
 // added, or incremental reuse resurrects rows missing that field.
-const modelKey = JSON.stringify({ w: ENGINE.weights, cal: ENGINE.calibration || null, elo: ENGINE.elo || null, rs: ENGINE.rankScale, sl: ENGINE.scoreline || null, sim: 'analytic-v1', bo: 'derived-v1', evt: 2, row: 1 });
+const modelKey = JSON.stringify({ w: ENGINE.weights, cal: ENGINE.calibration || null, pt: (ENGINE.pairTilt && ENGINE.pairTilt.b) || null, elo: ENGINE.elo || null, rs: ENGINE.rankScale, sl: ENGINE.scoreline || null, sim: 'analytic-v1', bo: 'derived-v1', evt: 2, row: 2 });
 const forceFull = process.env.FULL === '1';
 let existing = new Map();
 if (!forceFull && fs.existsSync(outPath)) {
@@ -350,8 +360,17 @@ for (const tour of ['atp', 'wta']) {
   const fresh = recs.filter((r) => !existing.has(r.id));
   process.stdout.write(`${tour.toUpperCase()}: ${recs.length} matches, ${fresh.length} new to simulate…\n`);
   for (const r of recs) {
-    if (existing.has(r.id)) {
-      const row = existing.get(r.id);
+    // Reuse by feed id ONLY when the stored row is the same match. The feed
+    // reassigns ids: a stored row can carry this id and be a different
+    // fixture entirely (found Dec 2026: 656 of 4,473 committed rows whose
+    // id resolves to another pair/date in the raw cache, 289 duplicate
+    // pair-days in the published file). Reusing blindly republishes the
+    // old match as a duplicate and the real match is never graded.
+    const stored = existing.get(r.id);
+    const sameMatch = stored && stored.p1 === r.p1 && stored.p2 === r.p2 &&
+      String(stored.date).slice(0, 10) === String(r.m.date).slice(0, 10);
+    if (sameMatch) {
+      const row = stored;
       // Label healing on reused rows (labels are metadata, not predictions -
       // the locked numbers stay untouched):
       //   1. normalize labels written before cleanEventName existed,
