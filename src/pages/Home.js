@@ -12,6 +12,7 @@ import { pickCorrect, pickFavorite, pickNoCall, ledgerNoCall } from '../utils/de
 import { planFrontier, reliability } from '../utils/staking';
 import { nextSlam, prevSlam } from '../utils/slamCalendar';
 import DigestSignup from '../components/DigestSignup';
+import MarketScoreboard from '../components/MarketScoreboard';
 import './Home.css';
 
 // Recent-form window for the forward record, matching the guardrail board's
@@ -576,6 +577,8 @@ export default function Home() {
             </div>
           </Link>
         )}
+
+        <MarketScoreboard variant="strip" />
 
         {/* ── The Edge, directly under the numbers it explains ───────────
             The stat rail claims we beat the market on price; this is the working.

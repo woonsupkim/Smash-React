@@ -14,6 +14,7 @@ import { matchSlug } from '../utils/matchTime';
 import { MODEL_VERSION } from '../data/changelog';
 import { pickCorrect, pickFavorite, pickFavProb, pickNoCall, ledgerNoCall, thresholdFor } from '../utils/deployedPick';
 import { cleanEvents } from '../utils/eventName';
+import MarketScoreboard from '../components/MarketScoreboard';
 import { slugify } from '../utils/slug';
 import useDocMeta from '../utils/useDocMeta';
 import './TrackRecord.css';
@@ -529,6 +530,8 @@ export default function TrackRecord() {
               )}
             </div>
           </div>
+
+          <MarketScoreboard variant="panel" />
 
           <div className="track-controls">
             <div className="track-seg" role="group" aria-label="Tour">
