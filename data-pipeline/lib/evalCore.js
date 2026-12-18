@@ -197,6 +197,20 @@ function predictLogistic(w, x) {
   return 1 / (1 + Math.exp(-z));
 }
 
+// Pair-surface head-to-head tilt, applied AFTER the blend and calibration:
+// p' = sigmoid(logit(p) + b * logit(pairSurfP)). The pair-surface record
+// could not earn weight inside the linear blend (the tuner kept setting
+// wh = 0: a probability-space weight drags every new pairing toward 0.5),
+// but as an additive log-odds term it walked forward clear of the shipped
+// blend (expTilt.js, Dec 2026: Apr-Aug LL 0.6081 -> 0.5916, Sep-Nov
+// 0.6114 -> 0.5761). b is fitted per tour x surface by tunePairTilt.js.
+// pairSurfP = 0.5 (no meetings on this surface) is the identity, so new
+// pairings are untouched by construction.
+function applyPairTilt(p, pairSurfP, b) {
+  if (!b || typeof pairSurfP !== 'number') return p;
+  return sigmoid(logit(p) + b * logit(pairSurfP));
+}
+
 // Bookmaker-implied probability with the vig removed.
 function marketProb(o1, o2) {
   if (!(o1 > 1) || !(o2 > 1)) return null;
@@ -208,4 +222,4 @@ module.exports = {
   clampP, logit, sigmoid, logLoss, accuracy,
   weightGrid, fitWeights, applyCalib, fitCalib,
   foldKey, walkForwardOOF, sequentialCalibLogLoss, marketProb,
-  fitLogistic, predictLogistic, blendP };
+  fitLogistic, predictLogistic, blendP, applyPairTilt };

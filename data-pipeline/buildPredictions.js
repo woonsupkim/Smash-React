@@ -19,7 +19,7 @@ const path = require('path');
 const Papa = require('papaparse');
 const { matchProb } = require('./lib/analyticProb');
 const { predElo, expected } = require('./eloCore');
-const { applyCalib, blendP } = require('./lib/evalCore');
+const { applyCalib, blendP, applyPairTilt } = require('./lib/evalCore');
 const { normName, normSurface, matchRoster } = require('./lib/espnParse');
 const { matchEvent } = require('./lib/events');
 const ENGINE = require('../src/engineConfig.json'); // per tour x surface blend weights
@@ -178,7 +178,15 @@ function predict(ctx, a, b, surface, bestOf) {
   const hRec = ctx.pairSurf.get([a.id, b.id].sort().join('_') + '@' + surface);
   const pFirst = hRec ? (hRec.wFirst + 1) / (hRec.n + 2) : 0.5;
   const h2hP = a.id === first ? pFirst : 1 - pFirst;
-  const smashP = applyCalib(blendP(w, { probP1: simP, eloProbP1: eloP, rankProbP1: rankP, h2hProbP1: h2hP }), calibA);
+  const blendCal = applyCalib(blendP(w, { probP1: simP, eloProbP1: eloP, rankProbP1: rankP, h2hProbP1: h2hP }), calibA);
+  // Pair-surface tilt (Dec 2026): the surface H2H record rides on top of the
+  // calibrated blend as a log-odds term, with b fitted per tour x surface by
+  // tunePairTilt.js. Inside the linear blend it earned zero weight; as a
+  // tilt it beat the shipped blend in both walk-forward windows. h2hP = 0.5
+  // for pairings with no meetings on this surface, which makes the tilt the
+  // identity there.
+  const tiltB = (ENGINE.pairTilt && ENGINE.pairTilt.b && ENGINE.pairTilt.b[ctx.tour] && ENGINE.pairTilt.b[ctx.tour][surface]) || 0;
+  const smashP = applyPairTilt(blendCal, h2hP, tiltB);
 
   const probs = { smash: smashP, sim: simP, elo: eloP, rank: rankP, upset: upsetP };
   const engine = probs[best] != null ? best : 'smash';
