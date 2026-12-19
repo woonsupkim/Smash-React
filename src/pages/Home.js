@@ -456,6 +456,11 @@ export default function Home() {
         transition={{ duration: 1, delay: showIntro ? 1.3 : 0 }}
       >
         {/* ── Hero: one centered column, everything on the same axis ───── */}
+        {/* Theme A stage: the hero and the proof rail sit on the Share
+            Kit's indigo stage (see .home-stage in Home.css). The wrapper
+            exists only to give those stage layers one clipping box; the
+            motion shell and intro above it are untouched. */}
+        <div className="home-stage">
         <header className="home-hero">
           <div className="eyebrow">MODEL VS MARKET · ATP + WTA</div>
           {/* Leads with what the product became. "We Beat the Market on Price"
@@ -466,7 +471,7 @@ export default function Home() {
               about the ledger, it also needs no guard: it cannot come untrue
               on a bad week. The market claim moved to the sub-line, where it
               is gated on the record that has to support it. */}
-          <h1 className="main-title">Know What to Stake,<br />and What It Risks</h1>
+          <h1 className="main-title">Know What to <span className="title-lime">Stake</span>,<br />and What It <span className="title-grad">Risks</span></h1>
           {/* Two sentences. This ran to four, explaining the grading policy,
               the split record, the dollar comparison and the page layout
               before it had said what the product does - and a hero that
@@ -577,6 +582,7 @@ export default function Home() {
             </div>
           </Link>
         )}
+        </div>
 
         <MarketScoreboard variant="strip" />
 

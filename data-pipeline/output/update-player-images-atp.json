@@ -1,0 +1,736 @@
+{
+  "tour": "atp",
+  "at": "2026-12-18T22:23:15.755Z",
+  "dryRun": false,
+  "updated": [],
+  "created": [],
+  "missed": [
+    {
+      "id": "aguil",
+      "name": "Daniel Merida Aguilar",
+      "reason": "atptour.com returned a Cloudflare challenge (403) to this client"
+    },
+    {
+      "id": "alcar",
+      "name": "Carlos Alcaraz",
+      "reason": "atptour.com returned a Cloudflare challenge (403) to this client"
+    },
+    {
+      "id": "altma",
+      "name": "Daniel Altmaier",
+      "reason": "atptour.com returned a Cloudflare challenge (403) to this client"
+    },
+    {
+      "id": "arnal",
+      "name": "Matteo Arnaldi",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "assch",
+      "name": "Luca Van Assche",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "atman",
+      "name": "Terence Atmane",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "auger",
+      "name": "Felix Auger Aliassime",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "baez",
+      "name": "Sebastian Baez",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "basil",
+      "name": "Nikoloz Basilashvili",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "bauti",
+      "name": "Roberto Bautista Agut",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "bellu",
+      "name": "Mattia Bellucci",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "bergs",
+      "name": "Zizou Bergs",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "berre",
+      "name": "Matteo Berrettini",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "block",
+      "name": "Alexander Blockx",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "bonzi",
+      "name": "Benjamin Bonzi",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "borge",
+      "name": "Nuno Borges",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "brook",
+      "name": "Jenson Brooksby",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "bubli",
+      "name": "Alexander Bublik",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "burru",
+      "name": "Roman Andres Burruchaga",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "buse",
+      "name": "Ignacio Buse",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "carab",
+      "name": "Camilo Ugo Carabelli",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "carba",
+      "name": "Roberto Carballes Baena",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "carre",
+      "name": "Pablo Carreno-Busta",
+      "reason": "resolved to ATP code CD85 on the fix-up run, then atptour.com returned a Cloudflare challenge (403) to this client"
+    },
+    {
+      "id": "cazau",
+      "name": "Arthur Cazaux",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ceruf",
+      "name": "Juan Manuel Cerundolo",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "cerun",
+      "name": "Francisco Cerundolo",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "cerun1",
+      "name": "Juan Manuel Cerundolo",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "choin",
+      "name": "Jan Choinski",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "cilic",
+      "name": "Marin Cilic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "clar",
+      "name": "Jaume Antoni Munar Clar",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "cobol",
+      "name": "Flavio Cobolli",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "colli",
+      "name": "Raphael Collignon",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "comes",
+      "name": "Francisco Comesana",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "coric",
+      "name": "Borna Coric",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "cress",
+      "name": "Maxime Cressy",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "damm",
+      "name": "Martin Damm",
+      "reason": "ambiguous Wikidata match (Q381173, Q66731884)"
+    },
+    {
+      "id": "darde",
+      "name": "Luciano Darderi",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "david",
+      "name": "Alejandro Davidovich Fokina",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "demin",
+      "name": "Alex De Minaur",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "diall",
+      "name": "Gabriel Diallo",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "dimit",
+      "name": "Grigor Dimitrov",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "djoko",
+      "name": "Novak Djokovic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "drap",
+      "name": "Jack Draper",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "drogu",
+      "name": "Titouan Droguet",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "duckw",
+      "name": "James Duckworth",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "dzumh",
+      "name": "Damir Dzumhur",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "etche",
+      "name": "Tomas Martin Etcheverry",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "euban",
+      "name": "Christopher Eubanks",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "evans",
+      "name": "Dan Evans",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "faria",
+      "name": "Jaime Faria",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "fery",
+      "name": "Arthur Fery",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "fils",
+      "name": "Arthur Fils",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "fokin",
+      "name": "Alejandro Davidovich Fokina",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "fonse",
+      "name": "Joao Fonseca",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "fritz",
+      "name": "Taylor Fritz",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "fucso",
+      "name": "Marton Fucsovics",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "galan",
+      "name": "Daniel Elahi Galan",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "gasqu",
+      "name": "Richard Gasquet",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "gasto",
+      "name": "Hugo Gaston",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "giron",
+      "name": "Marcos Giron",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "griek",
+      "name": "Tallon Griekspoor",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "halys",
+      "name": "Quentin Halys",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "hanfm",
+      "name": "Yannick Hanfmann",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "hijik",
+      "name": "Rinky Hijikata",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "humbe",
+      "name": "Ugo Humbert",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "hurka",
+      "name": "Hubert Hurkacz",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "jarry",
+      "name": "Nicolas Jarry",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "jodar",
+      "name": "Rafael Jodar",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "jong",
+      "name": "Jesper De Jong",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "kecma",
+      "name": "Miomir Kecmanovic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "khach",
+      "name": "Karen Khachanov",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "kopri",
+      "name": "Vit Kopriva",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "korda",
+      "name": "Sebastian Korda",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "kovac",
+      "name": "Aleksandar Kovacevic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "kypso",
+      "name": "Patrick Kypson",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "kyrgi",
+      "name": "Nick Kyrgios",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "lajov",
+      "name": "Dusan Lajovic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "lehec",
+      "name": "Jiri Lehecka",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "macha",
+      "name": "Tomas Machac",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "majch",
+      "name": "Kamil Majchrzak",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "manna",
+      "name": "Adrian Mannarino",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "maroz",
+      "name": "Fabian Marozsan",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "mcdon",
+      "name": "Mackenzie McDonald",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "medje",
+      "name": "Hamad Medjedovic",
+      "reason": "resolved to ATP code M0JF on the fix-up run, then atptour.com returned a Cloudflare challenge (403) to this client"
+    },
+    {
+      "id": "medve",
+      "name": "Daniil Medvedev",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "mensi",
+      "name": "Jakub Mensik",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "miche",
+      "name": "Alex Michelsen",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "molca",
+      "name": "Alex Molcan",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "molca1",
+      "name": "Alex Molcan",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "moute",
+      "name": "Corentin Moutet",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "murra",
+      "name": "Andy Murray",
+      "reason": "no verified Wikidata match with an official tour id"
+    },
+    {
+      "id": "muset",
+      "name": "Lorenzo Musetti",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "nadal",
+      "name": "Rafael Nadal",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "nakas",
+      "name": "Brandon Nakashima",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "nava",
+      "name": "Emilio Nava",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "navon",
+      "name": "Mariano Navone",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "navone",
+      "name": "Mariano Navone",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "nishi",
+      "name": "Kei Nishikori",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "norri",
+      "name": "Cameron Norrie",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ofner",
+      "name": "Sebastian Ofner",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "opelk",
+      "name": "Reilly Opelka",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "paul",
+      "name": "Tommy Paul",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "perri",
+      "name": "Giovanni Mpetshi Perricard",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "popyr",
+      "name": "Alexei Popyrin",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "prizm",
+      "name": "Dino Prizmic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "quinn",
+      "name": "Ethan Quinn",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "riedi",
+      "name": "Leandro Riedi",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "rinde",
+      "name": "Arthur Rinderknech",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "royer",
+      "name": "Valentin Royer",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ruble",
+      "name": "Andrey Rublev",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ruiz",
+      "name": "Pablo Llamas Ruiz",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "rune",
+      "name": "Holger Rune",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ruud",
+      "name": "Casper Ruud",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ruusu",
+      "name": "Emil Ruusuvuori",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "safiu",
+      "name": "Roman Safiullin",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "shapo",
+      "name": "Denis Shapovalov",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "shelt",
+      "name": "Ben Shelton",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "shevc",
+      "name": "Alexander Shevchenko",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "shima",
+      "name": "Sho Shimabukuro",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "sinne",
+      "name": "Jannik Sinner",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "soneg",
+      "name": "Lorenzo Sonego",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "spizz",
+      "name": "Eliot Spizzirri",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "struf",
+      "name": "Jan-Lennard Struff",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "svajd",
+      "name": "Zachary Svajda",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "svrci",
+      "name": "Dalibor Svrcina",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "tabil",
+      "name": "Alejandro Tabilo",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "tiafo",
+      "name": "Frances Tiafoe",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "tien",
+      "name": "Learner Tien",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "tiran",
+      "name": "Thiago Agustin Tirante",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "trung",
+      "name": "Marco Trungelliti",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "tsits",
+      "name": "Stefanos Tsitsipas",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "vache",
+      "name": "Valentin Vacherot",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "valle",
+      "name": "Adolfo Daniel Vallejo",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "vande",
+      "name": "Botic van de Zandschulp",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "vukic",
+      "name": "Aleksandar Vukic",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "walto",
+      "name": "Adam Walton",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "wawri",
+      "name": "Stan Wawrinka",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "wong",
+      "name": "Chak Lam Coleman Wong",
+      "reason": "resolved to ATP code W0BH on the fix-up run, then atptour.com returned a Cloudflare challenge (403) to this client"
+    },
+    {
+      "id": "wu",
+      "name": "Yibing Wu",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "ymerm",
+      "name": "Mikael Ymer",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "yunch",
+      "name": "Bu Yunchaokete",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "zands",
+      "name": "Botic Van De Zandschulp",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "zapat",
+      "name": "Bernabe Zapata Miralles",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    },
+    {
+      "id": "zvere",
+      "name": "Alexander Zverev",
+      "reason": "ambiguous Wikidata match (Q13990552, Q4189526)"
+    },
+    {
+      "id": "landa",
+      "name": "Martin Landaluce",
+      "reason": "atptour.com Cloudflare block (tour pass stopped)"
+    }
+  ],
+  "blocked": true,
+  "note": "Full pass plus a fix-up run (hyphen/transliteration/name-variant fixes) that resolved carre, medje and wong into the cache. Downloads for every resolved player were blocked by atptour.com Cloudflare protection from this network. murra (Andy Murray) has no resolvable P536 match; damm and zvere are ambiguous father/son or Jr/Sr pairs and were skipped by design."
+}

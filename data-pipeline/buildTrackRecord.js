@@ -22,6 +22,7 @@ const Papa = require('papaparse');
 const { buildTimeline, predElo, expected, parseSets, setEloParams, eloParamsFor } = require('./eloCore');
 const { applyCalib, logLoss, marketProb, blendP, applyPairTilt } = require('./lib/evalCore');
 const { matchProb, matchDetail } = require('./lib/analyticProb');
+const { buildSnapshotIndex, findClose } = require('./lib/snapshotJoin');
 const { slamsForYear } = require('./lib/slamCalendar');
 const { isDeployTier } = require('./lib/events');
 
@@ -341,7 +342,7 @@ const outPath = path.join(__dirname, '..', 'public', 'data', 'track_record.json'
 // `row` versions the per-row SCHEMA (fields like predScoreP1Win that the
 // annotation pass depends on): bump it whenever a new per-row field is
 // added, or incremental reuse resurrects rows missing that field.
-const modelKey = JSON.stringify({ w: ENGINE.weights, cal: ENGINE.calibration || null, pt: (ENGINE.pairTilt && ENGINE.pairTilt.b) || null, elo: ENGINE.elo || null, rs: ENGINE.rankScale, sl: ENGINE.scoreline || null, sim: 'analytic-v1', bo: 'derived-v1', evt: 2, row: 2 });
+const modelKey = JSON.stringify({ w: ENGINE.weights, cal: ENGINE.calibration || null, pt: (ENGINE.pairTilt && ENGINE.pairTilt.b) || null, elo: ENGINE.elo || null, rs: ENGINE.rankScale, sl: ENGINE.scoreline || null, sim: 'analytic-v1', bo: 'derived-v1', evt: 2, row: 3 });
 const forceFull = process.env.FULL === '1';
 let existing = new Map();
 if (!forceFull && fs.existsSync(outPath)) {
@@ -395,6 +396,30 @@ for (const tour of ['atp', 'wta']) {
   }
 }
 all.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+// ── Closing-line join ────────────────────────────────────────────────────
+// Persist the close on every graded row from the odds snapshot log
+// (fetchOddsSnapshots.js), per the Dec 2026 closing-line spec. The join
+// is pair + a ±2 day window with explicit name orientation (lib/
+// snapshotJoin): snapshot records are keyed by the ledger's SCHEDULED
+// date and stored in ledger orientation, graded rows carry the PLAYED
+// date and are winner-first. Rows with no covering snapshot get nulls -
+// the close is evidence, not a requirement. Annotated on every run like
+// the deployed picks below, so reused rows carry it too.
+const snapStorePath = path.join(__dirname, 'output', 'odds_snapshots.json');
+const snapIndex = buildSnapshotIndex(
+  fs.existsSync(snapStorePath) ? JSON.parse(fs.readFileSync(snapStorePath, 'utf8')) : {});
+let snapJoined = 0;
+for (const m of all) {
+  const c = findClose(snapIndex, m);
+  m.closeOd1 = c ? c.closeOd1 : null;
+  m.closeOd2 = c ? c.closeOd2 : null;
+  m.closeAt = c ? c.closeAt : null;
+  m.snapCount = c ? c.snapCount : 0;
+  m.oddsMoved = c ? c.oddsMoved : false;
+  if (c) snapJoined++;
+}
+console.log(`Closing-line join: ${snapJoined}/${all.length} graded rows carry a snapshot close.`);
 
 // Report headline accuracies so tuning is visible from the build log
 for (const tour of ['atp', 'wta']) {
@@ -546,15 +571,35 @@ for (const tour of ['atp', 'wta']) {
   console.log(`${tour.toUpperCase()} deployed picks (best engine per surface): ${right}/${ms.length} (${Math.round((right / ms.length) * 100)}%)`);
 }
 
-// North-star metric: log loss vs the bookmakers' closing odds, on the
-// subset of matches that carry odds - scored on the DEPLOYED picks, the
-// same calls the headline grades.
+// North-star metric: log loss vs the bookmakers, on the subset of
+// matches that carry odds - scored on the DEPLOYED picks, the same calls
+// the headline grades. Two prices are graded side by side: the LOCK odds
+// on the graded rows (od1/od2 - the price the calls were made at; an
+// earlier version of this comment called them closing odds, which they
+// are not) and, where the snapshot log covers the match, the CLOSE
+// (closeOd1/closeOd2, joined above), with mean closing line value on
+// the deployed pick and the share of joined matches whose price moved.
 const logLossMeta = {};
 for (const tour of ['atp', 'wta']) {
   const priced = all.filter((m) => m.tour === tour && m.od1 && m.od2);
   const model = logLoss(priced.map((m) => ({ p: m.pickProbP1, won: m.p1Won })));
   const market = logLoss(priced.map((m) => ({ p: marketProb(m.od1, m.od2), won: m.p1Won })));
   const allTour = all.filter((m) => m.tour === tour);
+  const closed = allTour.filter((m) => m.closeOd1 && m.closeOd2);
+  const marketClose = closed.length ? logLoss(closed.map((m) => ({ p: marketProb(m.closeOd1, m.closeOd2), won: m.p1Won }))) : null;
+  const modelOnClose = closed.length ? logLoss(closed.map((m) => ({ p: m.pickProbP1, won: m.p1Won }))) : null;
+  // CLV on the deployed pick: de-vigged close prob of the pick minus its
+  // de-vigged lock prob, from the snapshot record's own lock (the same
+  // lock the snapshots tracked). Positive = the market moved toward us.
+  const clvs = [];
+  for (const m of closed) {
+    const c = findClose(snapIndex, m);
+    if (!c || c.lockProbP1 == null || c.closeProbP1 == null) continue;
+    const pickIsP1 = m.pickFavorite === m.p1;
+    clvs.push((pickIsP1 ? c.closeProbP1 : 1 - c.closeProbP1) - (pickIsP1 ? c.lockProbP1 : 1 - c.lockProbP1));
+  }
+  const meanClv = clvs.length ? clvs.reduce((s, v) => s + v, 0) / clvs.length : null;
+  const movedShare = closed.length ? closed.filter((m) => m.oddsMoved).length / closed.length : null;
   logLossMeta[tour] = {
     n: allTour.length,
     model: allTour.length ? +logLoss(allTour.map((m) => ({ p: m.pickProbP1, won: m.p1Won }))).toFixed(4) : null,
@@ -562,9 +607,17 @@ for (const tour of ['atp', 'wta']) {
     modelOnPriced: priced.length ? +model.toFixed(4) : null,
     market: priced.length ? +market.toFixed(4) : null,
     gap: priced.length ? +(model - market).toFixed(4) : null,
+    nClose: closed.length,
+    marketClose: marketClose != null ? +marketClose.toFixed(4) : null,
+    modelOnClose: modelOnClose != null ? +modelOnClose.toFixed(4) : null,
+    meanClv: meanClv != null ? +meanClv.toFixed(4) : null,
+    movedShare: movedShare != null ? +movedShare.toFixed(3) : null,
   };
   if (priced.length) {
     console.log(`${tour.toUpperCase()} log loss vs market (n=${priced.length}): deployed ${model.toFixed(4)} | market ${market.toFixed(4)} | gap ${(model - market).toFixed(4)}`);
+  }
+  if (closed.length) {
+    console.log(`${tour.toUpperCase()} closing line (n=${closed.length}): market@close ${marketClose.toFixed(4)} | deployed@close ${modelOnClose.toFixed(4)} | mean CLV ${meanClv >= 0 ? '+' : ''}${(100 * meanClv).toFixed(2)}pts | moved ${(100 * movedShare).toFixed(0)}%`);
   }
 }
 

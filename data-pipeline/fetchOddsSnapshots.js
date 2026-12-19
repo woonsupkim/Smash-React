@@ -86,6 +86,16 @@ async function main() {
             snaps: [],
           };
           seen++;
+          // Instrumentation (Dec 2026 closing-line spec): EVERY sighting
+          // leaves a trace, not just movements. The first audit read
+          // "0 of 137 moved" but could not prove the matches were polled
+          // again after first sighting - an unchanged poll appended
+          // nothing. lastSeenAt + pollCount close that hole: pollCount
+          // >= 3 with zero movement is static provider odds, full stop.
+          // Legacy records predate the fields; their count restarts from
+          // the snaps on hand, a lower bound.
+          rec.lastSeenAt = new Date().toISOString();
+          rec.pollCount = Math.max(rec.pollCount || 0, rec.snaps.length) + 1;
           const last = rec.snaps[rec.snaps.length - 1] || rec.lock;
           if (Math.abs(o1 - last.o1) > 1e-9 || Math.abs(o2 - last.o2) > 1e-9 || rec.snaps.length === 0) {
             rec.snaps.push({ o1, o2, at: new Date().toISOString() });
@@ -104,8 +114,13 @@ async function main() {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(store, null, 1) + '\n');
   const withMove = Object.values(store).filter((r) => r.snaps.some((s) => Math.abs(s.o1 - r.lock.o1) > 1e-9 || Math.abs(s.o2 - r.lock.o2) > 1e-9)).length;
+  // The static-odds test the instrumentation exists for: well-polled
+  // records (>= 3 sightings) that never moved.
+  const wellPolled = Object.values(store).filter((r) => (r.pollCount || 0) >= 3);
+  const wellPolledStill = wellPolled.filter((r) => !r.snaps.some((s) => Math.abs(s.o1 - r.lock.o1) > 1e-9 || Math.abs(s.o2 - r.lock.o2) > 1e-9)).length;
   console.log(`odds snapshots: matched ${seen} tracked match(es), appended ${appended} snapshot(s); `
-    + `${Object.keys(store).length} in store, ${withMove} have EVER moved off their lock price.`);
+    + `${Object.keys(store).length} in store, ${withMove} have EVER moved off their lock price; `
+    + `${wellPolledStill}/${wellPolled.length} well-polled (3+ sightings) never moved.`);
 }
 
 if (require.main === module) main();

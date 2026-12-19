@@ -1,0 +1,1194 @@
+{
+  "tour": "wta",
+  "at": "2026-12-18T21:54:25.851Z",
+  "dryRun": false,
+  "updated": [
+    {
+      "id": "alexa",
+      "name": "Ekaterina Alexandrova",
+      "officialId": "319007",
+      "qid": "Q23719121",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319007.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "a67b131259be2caf4ca8ecafc65947ec",
+      "afterMd5": "80a2abda17007595ab92a5c461279119",
+      "changed": true
+    },
+    {
+      "id": "andre",
+      "name": "Mirra Andreeva",
+      "officialId": "331809",
+      "qid": "Q114402278",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/331809.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "ef98e3190dd06f28924f4a32d512b6d9",
+      "afterMd5": "e5a686870705ab1f905c3a2be1bcdc7f",
+      "changed": true
+    },
+    {
+      "id": "anisi",
+      "name": "Amanda Anisimova",
+      "officialId": "326384",
+      "qid": "Q24456716",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326384.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "2e7ea582fd71be8f5db7a23d45833d5b",
+      "afterMd5": "98dfa06a2f148dab970d05892e2e3e57",
+      "changed": true
+    },
+    {
+      "id": "arang",
+      "name": "Emiliana Arango",
+      "officialId": "324789",
+      "qid": "Q24258872",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/324789.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "385067c48f6b8fca2585b771583a016e",
+      "afterMd5": "2c6db9b78ebe9e5e978ea8a85a5debf4",
+      "changed": true
+    },
+    {
+      "id": "bapti",
+      "name": "Hailey Baptiste",
+      "officialId": "327101",
+      "qid": "Q58628835",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327101.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "a965aa688e954aa752f141cc14b2cecc",
+      "afterMd5": "5cb7df9ad063ebf3901308d59f5f8a05",
+      "changed": true
+    },
+    {
+      "id": "bejle",
+      "name": "Sara Bejlek",
+      "officialId": "330375",
+      "qid": "Q107640117",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/330375.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "adb0bb48c10716b54cd86af5143dd133",
+      "afterMd5": "3f62654b6784d3e0d12055ef6869b0d5",
+      "changed": true
+    },
+    {
+      "id": "benci",
+      "name": "Belinda Bencic",
+      "officialId": "319001",
+      "qid": "Q509903",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319001.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "532799193fe4d94de3d04376b493aabc",
+      "afterMd5": "ebe477bcb3752ed568b0306804a054dd",
+      "changed": true
+    },
+    {
+      "id": "blink",
+      "name": "Anna Blinkova",
+      "officialId": "324267",
+      "qid": "Q20676027",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/324267.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "c8571e8d85901036ad6a77898f9692f9",
+      "afterMd5": "6fdd20d6bf4d90533889d1fcb7c26fe7",
+      "changed": true
+    },
+    {
+      "id": "bonda",
+      "name": "Anna Bondar",
+      "officialId": "322942",
+      "qid": "Q19281715",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/322942.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "0aae45bf23d66e4be29b3482d76fcbde",
+      "afterMd5": "1c7e5944a2cd25fbfbf10b9e74c87fe1",
+      "changed": true
+    },
+    {
+      "id": "boult",
+      "name": "Katie Boulter",
+      "officialId": "319125",
+      "qid": "Q16979848",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319125.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "38a0566a0400cf958aeb194fc4549e6e",
+      "afterMd5": "7061289826ce179860c9ee2f660e8f1b",
+      "changed": true
+    },
+    {
+      "id": "bouzk",
+      "name": "Marie Bouzkova",
+      "officialId": "320983",
+      "qid": "Q18003204",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320983.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "fcb7884e0c502dc0b7dfe30e55528b48",
+      "afterMd5": "b6fa778d515ed4df4a2954ddd1790880",
+      "changed": true
+    },
+    {
+      "id": "bucsa",
+      "name": "Cristina Bucsa",
+      "officialId": "321158",
+      "qid": "Q56702741",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/321158.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "31a719e97ffdec41ccd7b26ccb67db88",
+      "afterMd5": "f32026dcdd54cd261a07ff5b81b32103",
+      "changed": true
+    },
+    {
+      "id": "chwal",
+      "name": "Maja Chwalinska",
+      "officialId": "325639",
+      "qid": "Q28672411",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325639.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d6160f8094129465057beef3a76e8795",
+      "afterMd5": "2d1f7d37a937529cb690b8dbbc184059",
+      "changed": true
+    },
+    {
+      "id": "cirst",
+      "name": "Sorana Cirstea",
+      "officialId": "312469",
+      "qid": "Q230242",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/312469.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "461bd8a98a6e4dfe4bd2c8222debdcbd",
+      "afterMd5": "a91cd7b03023d6950e2b366eb0de1f33",
+      "changed": true
+    },
+    {
+      "id": "cocci",
+      "name": "Elisabetta Cocciaretto",
+      "officialId": "327909",
+      "qid": "Q48528654",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327909.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "c7d4ad3a4d0cfc41363412e0f31bec7e",
+      "afterMd5": "ed0b7cda0c45c75e9cfbd766b8bf4527",
+      "changed": true
+    },
+    {
+      "id": "crist",
+      "name": "Jaqueline Cristian",
+      "officialId": "320319",
+      "qid": "Q20676333",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320319.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "a33c6ef20892ca1f5be873ba90f9c9a1",
+      "afterMd5": "c4de44bd08c633bac3b7b66c3e534595",
+      "changed": true
+    },
+    {
+      "id": "eala",
+      "name": "Alexandra Eala",
+      "officialId": "330332",
+      "qid": "Q67088022",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/330332.jpg",
+      "sourceDims": "232x217",
+      "beforeMd5": "6616343d7fe4b2e825ac09eb4210ba1a",
+      "afterMd5": "916061ea6d53b533c63839c80db5aafc",
+      "changed": true
+    },
+    {
+      "id": "frech",
+      "name": "Magdalena Frech",
+      "officialId": "320277",
+      "qid": "Q10636559",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320277.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "56d4830f7634cc8a12a40686a383f8e4",
+      "afterMd5": "dd44b8942d8181ea48c4c1e5e79b4551",
+      "changed": true
+    },
+    {
+      "id": "galfi",
+      "name": "Dalma Galfi",
+      "officialId": "321106",
+      "qid": "Q13637616",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/321106.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "80ea26d5cfaf5030078108aae665623c",
+      "afterMd5": "e0d27f62d795ad05ba5865ea00e98dbd",
+      "changed": true
+    },
+    {
+      "id": "gauff",
+      "name": "Cori Gauff",
+      "officialId": "328560",
+      "qid": "Q39263365",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/328560.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "3bd083b47b11f0d549f31f1f51ee2873",
+      "afterMd5": "3bd083b47b11f0d549f31f1f51ee2873",
+      "changed": false
+    },
+    {
+      "id": "gibso",
+      "name": "Talia Gibson",
+      "officialId": "329393",
+      "qid": "Q110523703",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/329393.jpg",
+      "sourceDims": "220x220",
+      "beforeMd5": "6904e2f961a0323762a56ddb7c23ac42",
+      "afterMd5": "c678c291f28a4862eea8ed37065441e4",
+      "changed": true
+    },
+    {
+      "id": "golub",
+      "name": "Viktorija Golubic",
+      "officialId": "316296",
+      "qid": "Q7929924",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/316296.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "e97d6f248548e5fbbc46e0c904003d29",
+      "afterMd5": "5d5602e09f5931ed3dfe45bd97c17b73",
+      "changed": true
+    },
+    {
+      "id": "grabh",
+      "name": "Julia Grabher",
+      "officialId": "320316",
+      "qid": "Q18972370",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320316.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "1708cf07e55ed8adf3e59292b8b8b581",
+      "afterMd5": "66aa18531ed3288668a9f195d916d651",
+      "changed": true
+    },
+    {
+      "id": "grach",
+      "name": "Varvara Gracheva",
+      "officialId": "325836",
+      "qid": "Q50332038",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325836.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "2382aa3d3d1b3f6e77b6811725ac33fc",
+      "afterMd5": "a095bc27858c4a0f611f8593930a5b1e",
+      "changed": true
+    },
+    {
+      "id": "jacqu",
+      "name": "Elsa Jacquemot",
+      "officialId": "328142",
+      "qid": "Q64008826",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/328142.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "b9ef951b5d3f3cab9746bc5798a58b1c",
+      "afterMd5": "940e99b1ac0261840616ff165197a430",
+      "changed": true
+    },
+    {
+      "id": "joint",
+      "name": "Maya Joint",
+      "officialId": "330544",
+      "qid": "Q123615700",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/330544.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "fbb52508cb2d97d3007842506c54214b",
+      "afterMd5": "a7bb835516824f11261c1fd7ffffffed",
+      "changed": true
+    },
+    {
+      "id": "jones",
+      "name": "Francesca Jones",
+      "officialId": "324479",
+      "qid": "Q62700236",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/324479.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d11a1d9df6458c2a1e809c070da0d2ad",
+      "afterMd5": "431d683bd05594b443b048aa83d28c86",
+      "changed": true
+    },
+    {
+      "id": "jovic",
+      "name": "Iva Jovic",
+      "officialId": "332285",
+      "qid": "Q122216464",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/332285.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "38f746a6c0d138e17fccef01dc154c2f",
+      "afterMd5": "f2ab2e5350285966c2cd96ad058f17c7",
+      "changed": true
+    },
+    {
+      "id": "kalin",
+      "name": "Anna Kalinskaya",
+      "officialId": "323942",
+      "qid": "Q20088944",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/323942.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "938b95b22cbfa8611957bef1a6ab9849",
+      "afterMd5": "01e6cb9efc9c3a2b30d5e9dd1fc4defb",
+      "changed": true
+    },
+    {
+      "id": "kalin1",
+      "name": "Anhelina Kalinina",
+      "officialId": "320567",
+      "qid": "Q15642606",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320567.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "5ccd10410b2634ec93a7c12fa38493a3",
+      "afterMd5": "ae79de7dff3e5dc87f020d05539a975b",
+      "changed": true
+    },
+    {
+      "id": "kasat",
+      "name": "Daria Kasatkina",
+      "officialId": "322082",
+      "qid": "Q17144642",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/322082.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "4ab5d656c6474aa9d70dec292f42bf9d",
+      "afterMd5": "6a6181d0d4dd9c46c5fc323b37738973",
+      "changed": true
+    },
+    {
+      "id": "kasin",
+      "name": "Victoria Jimenez Kasintseva",
+      "officialId": "330352",
+      "qid": "Q67372349",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/330352.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "dab9e3d275663b33a0d1471563a605db",
+      "afterMd5": "105e2c737b40dba027c1895d87632a30",
+      "changed": true
+    },
+    {
+      "id": "kawa",
+      "name": "Katarzyna Kawa",
+      "officialId": "315806",
+      "qid": "Q15770368",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/315806.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "6cf393d1ae7b79c14a9f10abf12e801c",
+      "afterMd5": "4b02fa0cc83aa659c5e0efbd880a39ea",
+      "changed": true
+    },
+    {
+      "id": "kenin",
+      "name": "Sofia Kenin",
+      "officialId": "320942",
+      "qid": "Q18679122",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320942.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "2370515a0e186aea7806f16c5a79cf96",
+      "afterMd5": "16ccd4d4ac67a188ba94131842f3b6b2",
+      "changed": true
+    },
+    {
+      "id": "keys",
+      "name": "Madison Keys",
+      "officialId": "316959",
+      "qid": "Q34403",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/316959.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d5d1b39e94cab70388a672297f8be963",
+      "afterMd5": "80a8a4e2075531ecedee690f82ef7c79",
+      "changed": true
+    },
+    {
+      "id": "kosty",
+      "name": "Marta Kostyuk",
+      "officialId": "326482",
+      "qid": "Q28535267",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326482.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "e98d825e30e9aa7a782f065f87f3c254",
+      "afterMd5": "649d7a2ab34ca8a9212c958a62e98efd",
+      "changed": true
+    },
+    {
+      "id": "krejc",
+      "name": "Barbora Krejcikova",
+      "officialId": "318314",
+      "qid": "Q11052500",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/318314.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "6cd238db555e0180ca72a8b9dbececf8",
+      "afterMd5": "820bf5078ba1dc3b6f1520a6a1c19137",
+      "changed": true
+    },
+    {
+      "id": "krueg",
+      "name": "Ashlyn Krueger",
+      "officialId": "329409",
+      "qid": "Q105825572",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/329409.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "2fc7b42d289876900bfc69d037629040",
+      "afterMd5": "00e157acf13e10d00e4a25be01989c9e",
+      "changed": true
+    },
+    {
+      "id": "kuder",
+      "name": "Polina Kudermetova",
+      "officialId": "328897",
+      "qid": "Q105967693",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/328897.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "2fcce31770e8074d720c2b3ca97dac0e",
+      "afterMd5": "ec2ffdefb89cb193d61340926dc86da4",
+      "changed": true
+    },
+    {
+      "id": "kuder1",
+      "name": "Veronika Kudermetova",
+      "officialId": "319526",
+      "qid": "Q14618664",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319526.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d695861e1b1f874aea1dd8b1533ec9b6",
+      "afterMd5": "f482786bc6619083a2337e31027126f3",
+      "changed": true
+    },
+    {
+      "id": "li",
+      "name": "Ann Li",
+      "officialId": "326096",
+      "qid": "Q39074494",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326096.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "8cdc87473aa19d70acc51c2b80042d21",
+      "afterMd5": "3584d64c2fc5879742d50568e8a15983",
+      "changed": true
+    },
+    {
+      "id": "linet",
+      "name": "Magda Linette",
+      "officialId": "315130",
+      "qid": "Q722311",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/315130.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "e45b8469850bf873cb7cb69a2f6b8ce2",
+      "afterMd5": "22f670dcac8c247c5bdf64569aa11a5d",
+      "changed": true
+    },
+    {
+      "id": "lys",
+      "name": "Eva Lys",
+      "officialId": "325826",
+      "qid": "Q86838090",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325826.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "018fe5a28b35d960b4405a915a001760",
+      "afterMd5": "7f31bf97bd1c1e22be079407ec6eaa46",
+      "changed": true
+    },
+    {
+      "id": "manei",
+      "name": "Jessica Bouzas Maneiro",
+      "officialId": "328139",
+      "qid": "Q96069911",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/328139.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "844018a411c4b99d25098ece7f1c89a6",
+      "afterMd5": "8e074423f9ada1f99e4334f8f9932278",
+      "changed": true
+    },
+    {
+      "id": "maria",
+      "name": "Tatjana Maria",
+      "officialId": "310440",
+      "qid": "Q57942",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/310440.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "856bae6cbd90b022582d57b1f9313559",
+      "afterMd5": "d47895b9502bb884ab378873d7887533",
+      "changed": true
+    },
+    {
+      "id": "mboko",
+      "name": "Victoria Mboko",
+      "officialId": "331006",
+      "qid": "Q110718470",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/331006.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "1f7235b5c242401ecb0d2855d634b3d8",
+      "afterMd5": "835d1af8097a090541f3a7c8c93eda88",
+      "changed": true
+    },
+    {
+      "id": "mcnal",
+      "name": "Caty McNally",
+      "officialId": "325725",
+      "qid": "Q27537235",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325725.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "66dc16556343a40e290ac5622c49b6d2",
+      "afterMd5": "47c905c1ab136296877ec5bc7d0f6614",
+      "changed": true
+    },
+    {
+      "id": "merte",
+      "name": "Elise Mertens",
+      "officialId": "317964",
+      "qid": "Q17381675",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/317964.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "9fbfb802b5c7bf3cd8cf0a0abb787e46",
+      "afterMd5": "fc810cc99b3e2429303a0ad40ddba7b2",
+      "changed": true
+    },
+    {
+      "id": "mucho",
+      "name": "Karolina Muchova",
+      "officialId": "322191",
+      "qid": "Q23661750",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/322191.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "6416f1bad4c07d2dc540107734a92062",
+      "afterMd5": "1e87e250abe9a19d15d6478984efd5f7",
+      "changed": true
+    },
+    {
+      "id": "navar",
+      "name": "Emma Navarro",
+      "officialId": "325410",
+      "qid": "Q62675797",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325410.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "52aea0a1778e698e9542befc067be314",
+      "afterMd5": "8cdbe72fa54ee16ce8a0d04cb44a2481",
+      "changed": true
+    },
+    {
+      "id": "nosko",
+      "name": "Linda Noskova",
+      "officialId": "329668",
+      "qid": "Q106354932",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/329668.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "af211fb6f89f1c4ae2cc289af1721e92",
+      "afterMd5": "399e6d7fd6d35e47bd04960660c37ce2",
+      "changed": true
+    },
+    {
+      "id": "osaka",
+      "name": "Naomi Osaka",
+      "officialId": "319998",
+      "qid": "Q17466583",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319998.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "4d4a5aec6d5c242b43f3ba90cecaf96e",
+      "afterMd5": "cfe579ad9ae2230e218167488ad7133b",
+      "changed": true
+    },
+    {
+      "id": "ostap",
+      "name": "Jelena Ostapenko",
+      "officialId": "319939",
+      "qid": "Q5551564",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319939.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "04dcec16caa6118ad3e359b04960b62b",
+      "afterMd5": "31547e3c9760abbf58c7dc976efddb73",
+      "changed": true
+    },
+    {
+      "id": "paoli",
+      "name": "Jasmine Paolini",
+      "officialId": "319280",
+      "qid": "Q19973674",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/319280.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "4a8e3395d3d52a04af849972e76a069f",
+      "afterMd5": "fd171bd8935e3b83413b80d66b6c9b41",
+      "changed": true
+    },
+    {
+      "id": "parks",
+      "name": "Alycia Parks",
+      "officialId": "326007",
+      "qid": "Q105745525",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326007.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "f763847e74f4b1a2eceffa4c9c3bd8ae",
+      "afterMd5": "358251a5897dd1a14c69c777f1d73da2",
+      "changed": true
+    },
+    {
+      "id": "parry",
+      "name": "Diane Parry",
+      "officialId": "327077",
+      "qid": "Q30082774",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327077.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "e585ba3af17f00517a6a8b346fe69ae2",
+      "afterMd5": "43d99f85679d3eb87ad151499e601417",
+      "changed": true
+    },
+    {
+      "id": "pegul",
+      "name": "Jessica Pegula",
+      "officialId": "316956",
+      "qid": "Q24159",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/316956.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "eb22d5874906b54a2e47bf89d8330ba3",
+      "afterMd5": "eb22d5874906b54a2e47bf89d8330ba3",
+      "changed": false
+    },
+    {
+      "id": "plisk",
+      "name": "Karolina Pliskova",
+      "officialId": "313974",
+      "qid": "Q289365",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/313974.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "7fd70d8ad683bc25453b586117860a1e",
+      "afterMd5": "b12ce52e1ff629cc3e84b827dafe6169",
+      "changed": true
+    },
+    {
+      "id": "potap",
+      "name": "Anastasia Potapova",
+      "officialId": "325601",
+      "qid": "Q24955766",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325601.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "099ab9311714d8a8d8c19fcb6f50e273",
+      "afterMd5": "ad2e352d350148e1490310306c55f1df",
+      "changed": true
+    },
+    {
+      "id": "prest",
+      "name": "Taylah Preston",
+      "officialId": "330291",
+      "qid": "Q110418366",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/330291.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "9072ac5def392fe2a2a74108aab498c5",
+      "afterMd5": "0665e49426646714feed2f8423b67e1d",
+      "changed": true
+    },
+    {
+      "id": "putin",
+      "name": "Yulia Putintseva",
+      "officialId": "317683",
+      "qid": "Q2429984",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/317683.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "0e8fb9288e1f0f4b19c32bfebc95e34c",
+      "afterMd5": "857e9eb78ad9d6c45761fa664f2f4ce2",
+      "changed": true
+    },
+    {
+      "id": "raduc",
+      "name": "Emma Raducanu",
+      "officialId": "328366",
+      "qid": "Q64849968",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/328366.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "96e2cf56b0bd95737cf87762c36447fc",
+      "afterMd5": "2ba61f7a25652ee7319d7a30d8519fc2",
+      "changed": true
+    },
+    {
+      "id": "rakhi",
+      "name": "Kamilla Rakhimova",
+      "officialId": "325936",
+      "qid": "Q65769637",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325936.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "8903b252a288768b3d6f8ba5aba9ec3c",
+      "afterMd5": "ad7f9aa90d1106ee2b444ad3c3e6ca82",
+      "changed": true
+    },
+    {
+      "id": "ruse",
+      "name": "Elena Gabriela Ruse",
+      "officialId": "320408",
+      "qid": "Q20745254",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320408.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d8d796d5c9e5fde4e66da46761a9260d",
+      "afterMd5": "ec3bc26f5150ba6c39b01b71f77c5d36",
+      "changed": true
+    },
+    {
+      "id": "rybak",
+      "name": "Elena Rybakina",
+      "officialId": "324166",
+      "qid": "Q42055714",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/324166.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "c13bce7a41c0a8ef4f351401f41356cf",
+      "afterMd5": "c13bce7a41c0a8ef4f351401f41356cf",
+      "changed": false
+    },
+    {
+      "id": "sabal",
+      "name": "Aryna Sabalenka",
+      "officialId": "320760",
+      "qid": "Q23448791",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320760.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "95e0a1b7983e46d5b485ebe2a0640453",
+      "afterMd5": "95e0a1b7983e46d5b485ebe2a0640453",
+      "changed": false
+    },
+    {
+      "id": "sakka",
+      "name": "Maria Sakkari",
+      "officialId": "318312",
+      "qid": "Q6761562",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/318312.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "66a31f2072ad6b997784c74395144f5e",
+      "afterMd5": "823d11ed6fd77ada32e129c847cddb0b",
+      "changed": true
+    },
+    {
+      "id": "samso",
+      "name": "Liudmila Samsonova",
+      "officialId": "322222",
+      "qid": "Q26416429",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/322222.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "332439b203831bd145a8e2ab6ea0d3d7",
+      "afterMd5": "ab84416e467f6c821fffaf557ea2ffc7",
+      "changed": true
+    },
+    {
+      "id": "serra",
+      "name": "Maria Camila Osorio Serrano",
+      "officialId": "325898",
+      "qid": "Q29052147",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325898.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "c7baccf122ba203c751818215614638e",
+      "afterMd5": "31b913c3910b53e05672c5ac6ec2e075",
+      "changed": true
+    },
+    {
+      "id": "sheri",
+      "name": "Mayar Sherif",
+      "officialId": "318711",
+      "qid": "Q19577829",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/318711.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "a3239f15f79386fd08d3fc5b1225e8dc",
+      "afterMd5": "63f790a15d36df5c4d098813ce6ef59a",
+      "changed": true
+    },
+    {
+      "id": "shnai",
+      "name": "Diana Shnaider",
+      "officialId": "330482",
+      "qid": "Q107183075",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/330482.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "05dc411a9210ac9e72277b47589ab10c",
+      "afterMd5": "9fb581b7ebf4c4242982f34c984bec51",
+      "changed": true
+    },
+    {
+      "id": "siege",
+      "name": "Laura Siegemund",
+      "officialId": "310926",
+      "qid": "Q89128",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/310926.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "ecdc4a23b77ace7e7951f67580d029b8",
+      "afterMd5": "4b5dbed83d35a5b6afc841b1b0cd3de0",
+      "changed": true
+    },
+    {
+      "id": "sierr",
+      "name": "Solana Sierra",
+      "officialId": "329081",
+      "qid": "Q111324826",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/329081.jpg",
+      "sourceDims": "490x653",
+      "beforeMd5": "7d8ee4f97afd514c9ba171ba4b7793e9",
+      "afterMd5": "3907e65100b0a66cace554fcd60fb761",
+      "changed": true
+    },
+    {
+      "id": "sinia",
+      "name": "Katerina Siniakova",
+      "officialId": "320301",
+      "qid": "Q3720044",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320301.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "dce8fe7662df391353aed38b982ade02",
+      "afterMd5": "33452ffef85bfff72bda1cb5179ba64e",
+      "changed": true
+    },
+    {
+      "id": "snigu",
+      "name": "Daria Snigur",
+      "officialId": "327845",
+      "qid": "Q65553008",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327845.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "b07c38db36d601b2a8e3e83730a75db7",
+      "afterMd5": "f17a4fb1362759190f3a53cf5dbc39b6",
+      "changed": true
+    },
+    {
+      "id": "sonme",
+      "name": "Zeynep Sonmez",
+      "officialId": "326907",
+      "qid": "Q65599731",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326907.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "f20bdbb2a578f38b31dc0fb425e533cb",
+      "afterMd5": "cf12313c426f947fb3121799cccd4cca",
+      "changed": true
+    },
+    {
+      "id": "stear",
+      "name": "Peyton Stearns",
+      "officialId": "327573",
+      "qid": "Q106293259",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327573.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "8a34fa11f2bf9a34fb78107d0993b63f",
+      "afterMd5": "770db4e42bf944647ecc204593cba07c",
+      "changed": true
+    },
+    {
+      "id": "sun",
+      "name": "Lulu Sun",
+      "officialId": "324576",
+      "qid": "Q61944757",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/324576.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "eed41e283016ebe07925eb36cd59c5c1",
+      "afterMd5": "37fd46a01f3df91d84e05f1ae020e17d",
+      "changed": true
+    },
+    {
+      "id": "svito",
+      "name": "Elina Svitolina",
+      "officialId": "316738",
+      "qid": "Q270249",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/316738.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "fbd4a127208a86980001c8ab8e904534",
+      "afterMd5": "e3138043b0396d0073081b25da693619",
+      "changed": true
+    },
+    {
+      "id": "swiat",
+      "name": "Iga Swiatek",
+      "officialId": "326408",
+      "qid": "Q26840238",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326408.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "aa89084a8769501888582795b1bd2a9f",
+      "afterMd5": "aa89084a8769501888582795b1bd2a9f",
+      "changed": false
+    },
+    {
+      "id": "tauso",
+      "name": "Clara Tauson",
+      "officialId": "327793",
+      "qid": "Q42675013",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327793.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "a92533e26b86d50ddd73574a034e90d9",
+      "afterMd5": "f068b4bc8fe45c4dca77afa6d4d19386",
+      "changed": true
+    },
+    {
+      "id": "timof",
+      "name": "Maria Timofeeva",
+      "officialId": "328896",
+      "qid": "Q106367605",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/328896.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d867c1a5e985abf61d5a9d62adb0cee6",
+      "afterMd5": "d3d9f658f312fd4a18ac1050e0b4263b",
+      "changed": true
+    },
+    {
+      "id": "tomlj",
+      "name": "Ajla Tomljanovic",
+      "officialId": "315232",
+      "qid": "Q2712407",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/315232.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "da93220238a2e97b481d6d38e943e9e7",
+      "afterMd5": "908c4acdc5ae47c863a4e603ca8107cd",
+      "changed": true
+    },
+    {
+      "id": "towns",
+      "name": "Taylor Townsend",
+      "officialId": "318609",
+      "qid": "Q766964",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/318609.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "b375efe255a1001c71937dd13368588c",
+      "afterMd5": "3bd3f8384c26d79481bc7b71ffe340cf",
+      "changed": true
+    },
+    {
+      "id": "uchij",
+      "name": "Moyuka Uchijima",
+      "officialId": "327241",
+      "qid": "Q56651209",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327241.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "e9be41be75ae3d8c6b408f4b0d4c3681",
+      "afterMd5": "be0b96f692e327f51e41cd990c093db2",
+      "changed": true
+    },
+    {
+      "id": "udvar",
+      "name": "Panna Udvardy",
+      "officialId": "325956",
+      "qid": "Q28815694",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/325956.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "946912e06a9d7fe7c7541409bb98fd69",
+      "afterMd5": "b476afdb3b43e609731382b8b550a56c",
+      "changed": true
+    },
+    {
+      "id": "vande",
+      "name": "Hanne Vandewinkel",
+      "officialId": "331102",
+      "qid": "Q113780001",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/331102.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "bb9bb65b318aaf5785d62ee7220c1fa0",
+      "afterMd5": "2c7e2f7753795e1ae011ec03bf5f05b4",
+      "changed": true
+    },
+    {
+      "id": "vekic",
+      "name": "Donna Vekic",
+      "officialId": "318516",
+      "qid": "Q648854",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/318516.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "415815d5b9d6a6303af6ef896f9f5c0a",
+      "afterMd5": "944441130fa5478cd5c740a41fbf219c",
+      "changed": true
+    },
+    {
+      "id": "volyn",
+      "name": "Katie Volynets",
+      "officialId": "327391",
+      "qid": "Q61889608",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327391.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "74f7e96073f39c990d63b58e676e18e7",
+      "afterMd5": "e416bc7a38d2d24a5a4d6b6222238ff5",
+      "changed": true
+    },
+    {
+      "id": "wang",
+      "name": "Xinyu Wang",
+      "officialId": "326376",
+      "qid": "Q44465805",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326376.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "7f508c4709cc6391ec3313f33c5e3f78",
+      "afterMd5": "cd862618d58b9e38e54ee9452fb64114",
+      "changed": true
+    },
+    {
+      "id": "wang1",
+      "name": "Xiyu Wang",
+      "officialId": "326160",
+      "qid": "Q41799108",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326160.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "216a3553f3091ec9bd40a1eedfa3a639",
+      "afterMd5": "e24cd84cdb6a10a1f232deb10ea91f22",
+      "changed": true
+    },
+    {
+      "id": "yastr",
+      "name": "Dayana Yastremska",
+      "officialId": "324261",
+      "qid": "Q23888026",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/324261.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "1ca63559858197c2fdc773b1b5801c2b",
+      "afterMd5": "eec0326b45825c1a571e441864c3b717",
+      "changed": true
+    },
+    {
+      "id": "zakha",
+      "name": "Anastasia Zakharova",
+      "officialId": "327367",
+      "qid": "Q88048339",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327367.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "bc7fe254e055a3c078868c4b8dae2a1b",
+      "afterMd5": "b87c8a0db3fec4b351265bd33b2d76b4",
+      "changed": true
+    },
+    {
+      "id": "zaraz",
+      "name": "Renata Zarazua",
+      "officialId": "320716",
+      "qid": "Q18636254",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/320716.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "b06837bc73032566b46552d014f82ec1",
+      "afterMd5": "4d11a618a22d6d538a1bef2593528b29",
+      "changed": true
+    },
+    {
+      "id": "zhang",
+      "name": "Shuai Zhang",
+      "officialId": "311779",
+      "qid": "Q197291",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/311779.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "14d6e94c8cc7044e5d094128d86f068a",
+      "afterMd5": "ec862ab504b2cbf280b06696cc92070d",
+      "changed": true
+    },
+    {
+      "id": "ferna",
+      "name": "Leylah Annie Fernandez",
+      "officialId": "326735",
+      "qid": "Q50329570",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/326735.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "d527f16080f28a896841377dcca1850e",
+      "afterMd5": "1d72737b0be1845aecec9fc2662c73cf",
+      "changed": true
+    },
+    {
+      "id": "volyn1",
+      "name": "Katie Volynets",
+      "officialId": "327391",
+      "qid": "Q61889608",
+      "sourceUrl": "https://wtafiles.blob.core.windows.net/images/headshots/327391.jpg",
+      "sourceDims": "492x656",
+      "beforeMd5": "74f7e96073f39c990d63b58e676e18e7",
+      "afterMd5": "e416bc7a38d2d24a5a4d6b6222238ff5",
+      "changed": true
+    }
+  ],
+  "created": [],
+  "missed": [
+    {
+      "id": "bartu",
+      "name": "Nikola Bartunkova",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "birre",
+      "name": "Kimberly Birrell",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "chara",
+      "name": "Alina Charaeva",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "karta",
+      "name": "Sonay Kartal",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "kessl",
+      "name": "Mccartney Kessler",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "korne",
+      "name": "Alina Korneeva",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "korpa",
+      "name": "Tamara Korpatsch",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "kraus",
+      "name": "Sinja Kraus",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "marci",
+      "name": "Petra Marcinko",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "oliyn",
+      "name": "Oleksandra Oliynykova",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "queve",
+      "name": "Kaitlin Quevedo",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "ruzic",
+      "name": "Antonia Ruzic",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "seide",
+      "name": "Ella Seidel",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "selek",
+      "name": "Oksana Selekhmeteva",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "semen",
+      "name": "Darja Semenistaja",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "tagge",
+      "name": "Lilli Tagger",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "tarar",
+      "name": "Lanlana Tararudee",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "valen",
+      "name": "Tereza Valentova",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "walte",
+      "name": "Simona Waltert",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "tjen",
+      "name": "Janice Tjen",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "erjav",
+      "name": "Veronika Erjavec",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "vidma",
+      "name": "Darja Vidmanova",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    },
+    {
+      "id": "staro",
+      "name": "Yuliia Starodubtseva",
+      "reason": "no headshot on wtatennis.com for this id (404)"
+    }
+  ],
+  "blocked": false,
+  "note": "Merged: full run plus a fix-up run (search-label fallback, transliteration match, same-person duplicate guard) that resolved ferna and volyn1; staro resolved but WTA serves no headshot file for her."
+}

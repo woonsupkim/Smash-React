@@ -42,6 +42,17 @@ const SURFACES_PATH = path.join(RAW_DIR, 'tournament-surfaces.json');
 const HALF_LIFE_OVERRIDE = process.argv[2] ? Number(process.argv[2]) : null;
 const HALF_LIFE_BY_SURFACE = { hard: 270, clay: 365, grass: 270 };
 
+// Completion filter (Dec 2026 A/B in expStatsFilter.js): retired matches
+// carry partial stats - a set and a half of serve points, skewed by who
+// was ahead when play stopped - and computeElo and buildTrackRecord
+// already skip non-completed matches; the stats pipeline was the
+// inconsistent one. The A/B on 2024+ eval cases was neutral (ATP paired
+// log-loss diff +0.0004 ± 0.0003 SE, WTA -0.0003 ± 0.0006, accuracy
+// unchanged on both tours), so the filter ships as a correctness fix,
+// not a performance claim. STATS_FILTER=all restores the legacy
+// unfiltered aggregates.
+const COMPLETED_ONLY = process.env.STATS_FILTER !== 'all';
+
 // Grass's short annual season means far fewer matches accumulate real
 // decay-weight than hard/clay even with a longer half-life - lower the bar
 // so grass coverage isn't gutted by the same 200-point threshold tuned for
@@ -64,6 +75,7 @@ function computeForSurface(surface, idMap, surfaceMap, halfLifeDays, minSvpt) {
 
     const agg = perPlayer.get(ourId) || emptyAgg();
     for (const m of matches) {
+      if (COMPLETED_ONLY && m.result_type !== 'completed') continue;
       // "I.hard" (indoor hard) is a separate label from the API but plays
       // the same as outdoor hard for serve/return purposes - fold it in,
       // otherwise ~half of all hard-court matches are silently dropped.
