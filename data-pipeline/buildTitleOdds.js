@@ -30,7 +30,7 @@ const ACC = (() => {
 })();
 
 // Per-tour Platt recalibration (mirrors src/engines.js calibrate).
-const { applyCalib } = require('./lib/evalCore');
+const { applyCalib, applyPairTilt } = require('./lib/evalCore');
 function calibrate(p, tour) {
   return applyCalib(p, ENGINE.calibration && ENGINE.calibration[tour] && ENGINE.calibration[tour].a);
 }
@@ -50,7 +50,26 @@ function loadTour(tour) {
   }
   const eloPath = path.join(dir, 'elo.json');
   const elo = fs.existsSync(eloPath) ? JSON.parse(fs.readFileSync(eloPath, 'utf8')) : {};
-  return { tour, roster, statsBySurface, elo, bestOf: tour === 'wta' ? 3 : 5 };
+  // Pair-surface head-to-head from the committed graded record, same
+  // definition buildPredictions uses, so title odds price matchups with
+  // the same deployed SMASH probability as the locked picks.
+  const pairSurf = new Map();
+  try {
+    const tr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'data', 'track_record.json'), 'utf8'));
+    const seenPairDay = new Set();
+    for (const m of (tr.matches || [])) {
+      if (m.tour !== tour || !m.winner || !m.surface) continue;
+      const pd = [m.p1, m.p2].sort().join('_') + '@' + String(m.date).slice(0, 10);
+      if (seenPairDay.has(pd)) continue;
+      seenPairDay.add(pd);
+      const first = [m.p1, m.p2].sort()[0];
+      const k = [m.p1, m.p2].sort().join('_') + '@' + m.surface;
+      const h = pairSurf.get(k) || { n: 0, wFirst: 0 };
+      h.n++; if (m.winner === first) h.wFirst++;
+      pairSurf.set(k, h);
+    }
+  } catch { /* no record yet - every pairing reads as no history (0.5) */ }
+  return { tour, roster, statsBySurface, elo, pairSurf, bestOf: tour === 'wta' ? 3 : 5 };
 }
 
 const probsFromRow = (r) => [r.p1, r.p2, r.p3, r.p4, r.p5, r.p6].map((v) => Number(v) || 0);
@@ -73,7 +92,12 @@ function pairProb(ctx, a, b, surface) {
   const rankA = Number(rowA.us_seed) || 999, rankB = Number(rowB.us_seed) || 999;
   const rankP = 1 / (1 + Math.pow(10, (Math.log10(rankA) - Math.log10(rankB)) * ENGINE.rankScale));
   const w = (ENGINE.weights[ctx.tour] && ENGINE.weights[ctx.tour][surface]) || { ws: 0.5, we: 0.5, wr: 0 };
-  const smashP = calibrate(w.ws * simP + w.we * eloP + w.wr * rankP, ctx.tour);
+  const first = [a.id, b.id].sort()[0];
+  const hRec = ctx.pairSurf.get([a.id, b.id].sort().join('_') + '@' + surface);
+  const pFirst = hRec ? (hRec.wFirst + 1) / (hRec.n + 2) : 0.5;
+  const h2hP = a.id === first ? pFirst : 1 - pFirst;
+  const tiltB = (ENGINE.pairTilt && ENGINE.pairTilt.b && ENGINE.pairTilt.b[ctx.tour] && ENGINE.pairTilt.b[ctx.tour][surface]) || 0;
+  const smashP = applyPairTilt(calibrate(w.ws * simP + w.we * eloP + w.wr * rankP, ctx.tour), h2hP, tiltB);
   const probs = { smash: smashP, sim: simP, elo: eloP, rank: rankP, upset: simP };
   const best = ACC?.[ctx.tour]?.[surface]?.best || 'smash';
   return probs[best] != null ? probs[best] : smashP;
