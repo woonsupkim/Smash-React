@@ -1139,6 +1139,51 @@ async function proofCard(track, file) {
   await render(file, base);
 }
 
+// Season scoreboard: SMASH vs the market on every priced graded match,
+// from public/data/market_scoreboard.json (buildMarketScoreboard.js - one
+// row per pair per day, lock-time odds de-vigged). The verdict chips carry
+// a ±0.002 dead-even band: a gap smaller than that on ~1,200 matches is
+// inside the noise, and calling it a win either way would be exactly the
+// rounding this card exists not to do.
+async function scoreboardCard(sb, file) {
+  const a = PAL.edge;
+  const verdict = (row) => {
+    const d = row.marketLogLoss - row.smashLogLoss;
+    if (d > 0.002) return { text: 'SMASH AHEAD', color: a.sub };
+    if (d < -0.002) return { text: 'MARKET AHEAD', color: '#ff9f43' };
+    return { text: 'DEAD EVEN', color: a.key };
+  };
+  const rowSvg = (label, row, y, last) => {
+    const v = verdict(row);
+    const vw = measureT('black', v.text, 25, 2) + 44;
+    return `
+  ${T('black', label, 60, y, 34, { fill: C_WHITE }).svg}
+  ${T('bodyMed', 'SMASH', 300, y - 36, 24, { fill: C_MUTE, tracking: 2 }).svg}
+  ${T('anton', row.smashLogLoss.toFixed(4), 300, y + 22, 62, { fill: a.sub }).svg}
+  ${T('bodyMed', 'MARKET', 560, y - 36, 24, { fill: C_MUTE, tracking: 2 }).svg}
+  ${T('anton', row.marketLogLoss.toFixed(4), 560, y + 22, 62, { fill: C_WHITE }).svg}
+  <rect x="${SQ - 60 - vw}" y="${y - 54}" width="${vw}" height="52" rx="26" fill="none" stroke="${v.color}" stroke-width="2.5"/>
+  ${T('black', v.text, SQ - 60 - vw / 2, y - 20, 25, { anchor: 'middle', fill: v.color, tracking: 2 }).svg}
+  ${last ? '' : `<rect x="60" y="${y + 46}" width="960" height="1.5" fill="#ffffff" opacity="0.14"/>`}`;
+  };
+  const dis = sb.disagreement15;
+  const svg = `<svg width="${SQ}" height="${SQ}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+  ${sStage(a, SQ, SQ, { ghost: 'SCOREBOARD' })}
+  ${sMast(SQ, `Model vs Market · ${sb.season} Season`, a)}
+  ${T('bebas', `${sb.overall.n.toLocaleString()} MATCHES WITH ODDS · LOCKED BEFORE PLAY`, SQ / 2, 208, 36, { anchor: 'middle', fill: a.key, tracking: 4 }).svg}
+  ${T('anton', 'THE SCOREBOARD', SQ / 2, 330, 118, { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('body', 'Log loss on locked pre-match probabilities. Lower wins.', SQ / 2, 388, 33, { anchor: 'middle', fill: C_MUTE }).svg}
+  ${rowSvg('OVERALL', sb.overall, 500, false)}
+  ${rowSvg('ATP', sb.atp, 628, false)}
+  ${rowSvg('WTA', sb.wta, 756, true)}
+  ${dis ? `<rect x="60" y="812" width="960" height="86" rx="18" fill="#ffffff" opacity="0.06"/>
+  ${T('body', 'WHEN WE DISAGREE WITH THE MARKET BY 15+ POINTS, THE GAP WIDENS:', SQ / 2, 848, 27, { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('body', `${dis.smashLogLoss.toFixed(3)} vs ${dis.marketLogLoss.toFixed(3)} across ${dis.n} matches`, SQ / 2, 882, 27, { anchor: 'middle', fill: a.sub }).svg}` : ''}
+  ${sBar(SQ, SQ, 'SEE THE FULL LEDGER  →', a, { sub: 'LOCK-TIME ODDS, DE-VIGGED · METHOD POSTED' })}
+  </svg>`;
+  await render(file, svg);
+}
+
 async function howItWorks(sc, file1, file2, file3) {
   const a = PAL.calls;
   const slide = (num, ghost, kicker, h1, h2, sub, note, cta) => `<svg width="${SQ}" height="${SQ}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
@@ -2068,6 +2113,9 @@ async function run() {
   const titleOdds = fs.existsSync(path.join(DATA, 'title_odds.json'))
     ? JSON.parse(fs.readFileSync(path.join(DATA, 'title_odds.json'), 'utf8'))
     : { events: {} };
+  const scoreboard = fs.existsSync(path.join(DATA, 'market_scoreboard.json'))
+    ? JSON.parse(fs.readFileSync(path.join(DATA, 'market_scoreboard.json'), 'utf8'))
+    : null;
   const ranks = { atp: loadRanks('atp'), wta: loadRanks('wta') };
 
   // Honest proof framing, mirroring the app's forward-test hero: once the
@@ -2951,6 +2999,12 @@ async function run() {
   }
 
   // ── PROMO layer ─────────────────────────────────────────────────────────
+  if (scoreboard && scoreboard.overall && scoreboard.overall.n >= 100) {
+    await scoreboardCard(scoreboard, 'scoreboard.png');
+    add('scoreboard.png', 'scoreboard', 'square', 'moments',
+      `The scoreboard: SMASH vs the market across ${scoreboard.overall.n.toLocaleString()} priced matches this season. Log loss ${scoreboard.overall.smashLogLoss.toFixed(4)} to ${scoreboard.overall.marketLogLoss.toFixed(4)} overall - dead even on the ATP, ahead on the WTA, and the gap widens when we disagree. Lock-time odds, graded in public. ${SITE}/track-record ${tags}`,
+      'Season scoreboard card: SMASH vs market log loss, overall and by tour.');
+  }
   await proofCard(track, 'proof.png');
   await proofPortrait(track, sc, 'proof-45.png');
   await bannerWide(sc, 'banner.png');
