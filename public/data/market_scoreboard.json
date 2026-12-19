@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-12-18T18:31:09.805Z",
+  "season": 2026,
+  "from": "2026-01-02",
+  "to": "2026-11-29",
+  "overall": {
+    "n": 2374,
+    "smashLogLoss": 0.5976,
+    "marketLogLoss": 0.6048,
+    "smashAcc": 0.6706,
+    "marketAcc": 0.6862
+  },
+  "atp": {
+    "n": 1251,
+    "smashLogLoss": 0.6051,
+    "marketLogLoss": 0.6037,
+    "smashAcc": 0.6675,
+    "marketAcc": 0.6851
+  },
+  "wta": {
+    "n": 1123,
+    "smashLogLoss": 0.5892,
+    "marketLogLoss": 0.606,
+    "smashAcc": 0.6741,
+    "marketAcc": 0.6874
+  },
+  "disagreement15": {
+    "n": 223,
+    "smashLogLoss": 0.6298,
+    "marketLogLoss": 0.6706,
+    "smashAcc": 0.6368,
+    "marketAcc": 0.6188
+  },
+  "method": "Log loss on locked pre-match probabilities vs de-vigged market probabilities from lock-time odds. One row per pair per day. Lower is better."
+}

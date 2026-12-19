@@ -32,22 +32,41 @@ for (let b = 0; b <= 1.5 + 1e-9; b += 0.05) GRID.push(+b.toFixed(2));
 
 const tr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'data', 'track_record.json'), 'utf8'));
 const sorted = [...(tr.matches || [])]
-  .filter((m) => m.winner && typeof m.smashProbP1 === 'number' && m.surface)
+  .filter((m) => m.winner && typeof (m.blendProbP1 ?? m.smashProbP1) === 'number' && m.surface)
   .sort((a, b) => new Date(a.date) - new Date(b.date));
 
 const pairKey = (a, b, s) => [a, b].sort().join('_') + '@' + s;
+// Dedupe pair-days and use STRICT-DAY history. The committed record carries
+// duplicate copies of the same match under reassigned feed ids, with
+// timestamps minutes apart: sequential history lets the original count as a
+// prior meeting for its own duplicate, leaking the winner into the fit
+// (Dec 2026 audit: Sep-Nov tilted log loss 0.5761 with duplicates, 0.6137
+// clean; duplicate rows alone scored 0.3231). One row per pair-day, and a
+// match only sees meetings from earlier DAYS.
+const seenPairDay = new Set();
+const deduped = sorted.filter((m) => {
+  const k = m.tour + '|' + pairKey(m.p1, m.p2, m.surface) + '|' + String(m.date).slice(0, 10);
+  if (seenPairDay.has(k)) return false;
+  seenPairDay.add(k);
+  return true;
+});
 const pairHist = new Map();
 const rows = [];
-for (const m of sorted) {
+for (const m of deduped) {
   const k = pairKey(m.p1, m.p2, m.surface);
-  const h = pairHist.get(k) || [];
+  const day = String(m.date).slice(0, 10);
+  const h = (pairHist.get(k) || []).filter((e) => e.day < day);
   const w1 = h.filter((e) => e.winner === m.p1).length;
   rows.push({
     tour: m.tour, surface: m.surface, date: m.date,
-    smash: m.smashProbP1, pairL: logit((w1 + 1) / (h.length + 2)),
+    // Fit on the PRE-tilt blend. Rows graded after Dec 2026 store it as
+    // blendProbP1 (smashProbP1 already includes the tilt, so fitting on it
+    // would double-count); older rows have no blendProbP1 and their
+    // smashProbP1 IS the pre-tilt blend.
+    smash: m.blendProbP1 ?? m.smashProbP1, pairL: logit((w1 + 1) / (h.length + 2)),
   });
   if (!pairHist.has(k)) pairHist.set(k, []);
-  pairHist.get(k).push({ winner: m.winner });
+  pairHist.get(k).push({ winner: m.winner, day });
 }
 
 const ll = (list, b) => list.reduce((s, r) => s - Math.log(clampP(sigmoid(logit(r.smash) + b * r.pairL))), 0) / list.length;

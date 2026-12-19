@@ -92,8 +92,14 @@ function loadTour(tour) {
   const pairSurf = new Map();
   try {
     const tr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'data', 'track_record.json'), 'utf8'));
+    const seenPairDay = new Set();
     for (const m of (tr.matches || [])) {
       if (m.tour !== tour || !m.winner || !m.surface) continue;
+      // One count per pair-day: duplicate copies of a match in the record
+      // (reassigned feed ids) must not inflate the pair history.
+      const pd = [m.p1, m.p2].sort().join('_') + '@' + String(m.date).slice(0, 10);
+      if (seenPairDay.has(pd)) continue;
+      seenPairDay.add(pd);
       const first = [m.p1, m.p2].sort()[0];
       const k = [m.p1, m.p2].sort().join('_') + '@' + m.surface;
       const h = pairSurf.get(k) || { n: 0, wFirst: 0 };

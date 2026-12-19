@@ -457,7 +457,11 @@ test('a started call stays visible instead of vanishing, on every surface', asyn
   // quiet evening filled it with tomorrow's matches under a live heading.
   await page.goto('/');
   await page.waitForSelector('.home-board-card, .home-offseason, .home-board-skel', { timeout: 20000 });
-  const title = page.locator('.home-section-title').first();
+  // Scoped to the board section: the first title on the page belongs to
+  // whichever section renders first, and the title-odds section drops out
+  // entirely when neither tour has a field projected, which left this
+  // reading the edge section's heading in the off-season.
+  const title = page.locator('.home-board .home-section-title');
   await expect(title).toHaveText(/happening today|awaiting results|tournament watch/i);
   await expect(title).not.toHaveText(/happening now/i);
 
