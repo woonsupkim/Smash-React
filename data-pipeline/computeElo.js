@@ -91,3 +91,8 @@ function run(tour) {
 
 run('atp');
 run('wta');
+
+// The serve/return ratings artifact rides the same refresh step, so the
+// workflow's compute-elo run keeps sr-elo.json as fresh as elo.json.
+require('./computeServeReturnElo').run('atp');
+require('./computeServeReturnElo').run('wta');

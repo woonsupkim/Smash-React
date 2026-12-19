@@ -20,7 +20,9 @@ const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
 const { buildTimeline, predElo, expected, parseSets, setEloParams, eloParamsFor } = require('./eloCore');
-const { applyCalib, logLoss, marketProb, blendP, applyPairTilt } = require('./lib/evalCore');
+const { applyCalib, logLoss, marketProb, blendP, applyPairTilt, applySRStack } = require('./lib/evalCore');
+const { buildSRTimeline, serveProbDiff, serveLine } = require('./serveReturnEloCore');
+const { baseServeRates } = require('./computeServeReturnElo');
 const { matchProb, matchDetail } = require('./lib/analyticProb');
 const { buildSnapshotIndex, findClose } = require('./lib/snapshotJoin');
 const { slamsForYear } = require('./lib/slamCalendar');
@@ -133,12 +135,27 @@ function loadTour(tour) {
   const identity = (aId, bId, date) => `${[aId, bId].sort().join('_')}@${String(date).slice(0, 10)}`;
   const allMatches = new Map();  // identity -> {date,winnerId,loserId,surface} for the Elo timeline
   const evalMatches = new Map(); // identity -> rec for scoring (roster-vs-roster with stats, this season)
+  // Serve-line matches for the serve/return Elo replay, deduped by feed
+  // id (the same fixture appears in both players' files). Collected
+  // before the winner/surface filters below: the SR timeline takes every
+  // completed match with a usable serve line, surface-unknown ones
+  // included (they update the overall ratings only), exactly as
+  // expServeReturnElo built it for the gate.
+  const srSeen = new Set();
+  const srMatches = [];
   const tSpan = new Map();       // tournamentId -> {min,max} date span (for the label pass)
   for (const f of fs.readdirSync(RAW).filter((f) => f.endsWith('.json') && !/surfaces|map|profiles|names/.test(f))) {
     let j;
     try { j = JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8')); } catch { continue; }
     for (const m of (Array.isArray(j) ? j : (j.matches || j.data || []))) {
       if (m.result_type !== 'completed') continue;
+      if (m.stats && !srSeen.has(String(m.id))) {
+        const serve1 = serveLine(m.stats.player1), serve2 = serveLine(m.stats.player2);
+        if (serve1 || serve2) {
+          srSeen.add(String(m.id));
+          srMatches.push({ date: m.date, surface: normSurface(surfaces[String(m.tournamentId)]), p1Id: String(m.player1Id), p2Id: String(m.player2Id), serve1, serve2 });
+        }
+      }
       const id = String(m.id);
       const winId = String(m.match_winner || '');
       const p1Id = String(m.player1Id || ''), p2Id = String(m.player2Id || '');
@@ -224,11 +241,32 @@ function loadTour(tour) {
     }
   }
 
-  return { tour, season, upset, evalMatches, preElo, h2hProb, bestOf: tour === 'wta' ? 3 : 5 };
+  // Serve/return Elo replay (Track B): snapshot the fSR feature for every
+  // scored match, point-in-time by the core's date-grouped replay (a match
+  // never sees its own day). Keyed by identity like preElo. A scored match
+  // whose tournament is missing from the surface map falls back to its
+  // own (known) surface for the snapshot, the gate experiment's rule.
+  // Base serve rates are the pre-2024 constants the gate validated
+  // (computeServeReturnElo.baseServeRates).
+  const srF = new Map();
+  {
+    const baseServe = baseServeRates(srMatches);
+    const surfByIdent = new Map([...evalMatches.values()].map((r) => [r.ident, r.surface]));
+    setEloParams(eloParamsFor(tour));
+    buildSRTimeline(srMatches, (m, r1, r2) => {
+      const ident = identity(m.p1Id, m.p2Id, m.date);
+      if (!evalMatches.has(ident) || srF.has(ident)) return;
+      const surf = m.surface || surfByIdent.get(ident);
+      if (!surf) return;
+      srF.set(ident, serveProbDiff(r1, r2, surf, baseServe));
+    }, baseServe);
+  }
+
+  return { tour, season, upset, evalMatches, preElo, h2hProb, srF, bestOf: tour === 'wta' ? 3 : 5 };
 }
 
 function evaluate(ctx, rec) {
-  const { season, upset, preElo, h2hProb, bestOf, tour } = ctx;
+  const { season, upset, preElo, h2hProb, srF, bestOf, tour } = ctx;
   const { m, id, p1, p2, p1Id, surface, winner, rowA, rowB, eventName } = rec;
 
   // Per-match format: ATP is best-of-five at slams ONLY - Masters and the
@@ -285,7 +323,18 @@ function evaluate(ctx, rec) {
   // without double-counting the tilt already in smashProbP1.
   const blendProbP1 = calibrate(blendP(w, { probP1, eloProbP1, rankProbP1, h2hProbP1 }), tour);
   const tiltB = (ENGINE.pairTilt && ENGINE.pairTilt.b && ENGINE.pairTilt.b[tour] && ENGINE.pairTilt.b[tour][surface]) || 0;
-  const smashProbP1 = applyPairTilt(blendProbP1, h2hProbP1 == null ? 0.5 : h2hProbP1, tiltB);
+  const pairTiltedP1 = applyPairTilt(blendProbP1, h2hProbP1 == null ? 0.5 : h2hProbP1, tiltB);
+  // Serve/return Elo adjustment (Track B, Dec 2026), the same stack
+  // buildPredictions applies on top of the pair tilt, ATP only
+  // (engineConfig srTilt.enabled is false for WTA). srDiff is the fSR
+  // feature itself, stored on the row like h2hProbP1 so future tuners
+  // can refit without replaying the timeline.
+  const srCfg = ENGINE.srTilt;
+  const srDiff = (srCfg && srCfg.enabled && srCfg.enabled[tour] && srCfg[tour] && srF && srF.has(rec.ident))
+    ? srF.get(rec.ident) : null;
+  const smashProbP1 = srDiff != null
+    ? applySRStack(pairTiltedP1, srDiff, srCfg[tour].w0, srCfg[tour].wSR)
+    : pairTiltedP1;
   const smashFavorite = smashProbP1 >= 0.5 ? p1 : p2;
 
   // Predicted scoreline for BOTH winner orientations (the most likely
@@ -318,6 +367,7 @@ function evaluate(ctx, rec) {
     upsetProbP1: r3(upsetProbP1), upsetFavorite, upsetCorrect: upsetFavorite === winner,
     eloProbP1: r3(eloProbP1),
     h2hProbP1: h2hProbP1 == null ? null : Math.round(h2hProbP1 * 1000) / 1000, eloCorrect: eloFavorite === winner,
+    srDiff: srDiff == null ? null : Math.round(srDiff * 1000) / 1000,
     rankProbP1: r3(rankProbP1),
     blendProbP1: r3(blendProbP1),
     smashProbP1: r3(smashProbP1), smashFavorite, smashCorrect: smashFavorite === winner,
@@ -342,7 +392,7 @@ const outPath = path.join(__dirname, '..', 'public', 'data', 'track_record.json'
 // `row` versions the per-row SCHEMA (fields like predScoreP1Win that the
 // annotation pass depends on): bump it whenever a new per-row field is
 // added, or incremental reuse resurrects rows missing that field.
-const modelKey = JSON.stringify({ w: ENGINE.weights, cal: ENGINE.calibration || null, pt: (ENGINE.pairTilt && ENGINE.pairTilt.b) || null, elo: ENGINE.elo || null, rs: ENGINE.rankScale, sl: ENGINE.scoreline || null, sim: 'analytic-v1', bo: 'derived-v1', evt: 2, row: 3 });
+const modelKey = JSON.stringify({ w: ENGINE.weights, cal: ENGINE.calibration || null, pt: (ENGINE.pairTilt && ENGINE.pairTilt.b) || null, sr: ENGINE.srTilt || null, elo: ENGINE.elo || null, rs: ENGINE.rankScale, sl: ENGINE.scoreline || null, sim: 'analytic-v1', bo: 'derived-v1', evt: 2, row: 4 });
 const forceFull = process.env.FULL === '1';
 let existing = new Map();
 if (!forceFull && fs.existsSync(outPath)) {

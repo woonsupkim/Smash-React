@@ -90,5 +90,18 @@
         "grass": 0.55
       }
     }
+  },
+  "_srTiltComment": "Serve/return Elo adjustment (Track B), applied in buildPredictions and buildTrackRecord AFTER the calibrated blend and the pair tilt: p' = sigmoid(w0 * logit(p) + wSR * fSR), where fSR is the antisymmetric serve-point probability difference from data-pipeline/serveReturnEloCore.js (ratings in public/data/sr-elo.json, refreshed by computeServeReturnElo.js). ATP ONLY: the mechanism gate passed for ATP and was REJECTED for WTA (grass +0.0005 and folds 2025Q3/2026Q3 hurt on the ana baseline), so enabled.wta stays false and no WTA coefficients are fitted. The production re-gate (data-pipeline/expSRProductionGate.js, deduped walk-forward against the production blend, not ana) passed for this stack form: pooled n=3,124 LL 0.6253 -> 0.6242, hard 0.6299 -> 0.6286, clay 0.6223 -> 0.6220, grass 0.6104 -> 0.6081, beating a recalibration-only control pooled and per surface; the pairTilt-style single-coefficient tilt was NOT wired because it hurt hard (+0.0005). Fold record for the stack: hurts in 2025Q4 (+0.0008), 2026Q1 (+0.0024), 2026Q2 (+0.0012). w0/wSR below are fitted on the full deduped gate record (n=3,427) in the tunePairTilt pattern; walk-forward is the evidence. Set enabled.atp to false to disable without a code change. The browser blend in src/engines.js does not apply this (same as pairTilt: tilts are pipeline-only, the graded record and the locks carry them).",
+  "srTilt": {
+    "enabled": {
+      "atp": true,
+      "wta": false
+    },
+    "atp": {
+      "w0": 0.8808,
+      "wSR": 0.3814
+    },
+    "fittedAt": "2026-12-19T20:41:13.000Z",
+    "n": 3427
   }
 }

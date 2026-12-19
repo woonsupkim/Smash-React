@@ -34,3 +34,31 @@ test('missing pair probability leaves p untouched', () => {
   near(applyPairTilt(0.7, null, 1.2), 0.7);
   near(applyPairTilt(0.7, undefined, 1.2), 0.7);
 });
+
+// ── applySRStack (serve/return Elo adjustment) ──────────────────────────
+const { applySRStack } = require('./evalCore');
+
+test('SR stack is the identity when fSR is 0 (at w0 = 1) or wSR is 0/missing', () => {
+  near(applySRStack(0.7, 0, 1, 0.38), 0.7);
+  near(applySRStack(0.7, 0.2, 0.88, 0), 0.7);
+  near(applySRStack(0.7, null, 0.88, 0.38), 0.7);
+  near(applySRStack(0.7, undefined, 0.88, 0.38), 0.7);
+});
+
+test('SR stack moves p toward the serve/return-favored side', () => {
+  assert.ok(applySRStack(0.6, 0.1, 1, 0.4) > 0.6);
+  assert.ok(applySRStack(0.6, -0.1, 1, 0.4) < 0.6);
+  assert.ok(applySRStack(0.4, 0.1, 1, 0.4) > 0.4);
+});
+
+test('SR stack is antisymmetric: swapping sides mirrors the result', () => {
+  const p = applySRStack(0.62, 0.07, 0.88, 0.38);
+  const q = applySRStack(1 - 0.62, -0.07, 0.88, 0.38);
+  near(p, 1 - q);
+});
+
+test('SR stack with w0 = 1 and wSR > 0 never flips a pick by itself at fSR = 0', () => {
+  near(applySRStack(0.5, 0, 0.88, 0.38), 0.5);
+  assert.ok(applySRStack(0.9, 0, 0.88, 0.38) < 0.9); // w0 < 1 tempers confidence
+  assert.ok(applySRStack(0.9, 0, 0.88, 0.38) > 0.5);
+});

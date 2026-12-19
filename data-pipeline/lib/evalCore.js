@@ -211,6 +211,26 @@ function applyPairTilt(p, pairSurfP, b) {
   return sigmoid(logit(p) + b * logit(pairSurfP));
 }
 
+// Serve/return Elo adjustment, applied AFTER the blend, calibration and
+// pair tilt: p' = sigmoid(w0 * logit(p) + wSR * fSR), where fSR is the
+// antisymmetric serve-point probability difference from
+// serveReturnEloCore.serveProbDiff. This is the mechanism experiment's
+// no-intercept logistic stack [logit(ana), fSR] transplanted onto the
+// production probability; it passed the production re-gate for ATP
+// (expSRProductionGate.js: pooled 0.6253 -> 0.6242, every surface
+// improves, and it beats a recalibration-only control pooled and per
+// surface). w0 < 1 tempers the blend's confidence as part of the fitted
+// stack - it is NOT a replacement for the calibration knob, which stays
+// the tuner's. Coefficients live in engineConfig srTilt, fitted per tour
+// on the full deduped gate record; the feature is antisymmetric under a
+// player swap, so the adjustment stays swap-consistent. A missing fSR
+// (either player without serve/return ratings) leaves p untouched.
+function applySRStack(p, fSR, w0, wSR) {
+  if (typeof fSR !== 'number' || !wSR) return p;
+  const a = w0 == null ? 1 : w0;
+  return sigmoid(a * logit(p) + wSR * fSR);
+}
+
 // Bookmaker-implied probability with the vig removed.
 function marketProb(o1, o2) {
   if (!(o1 > 1) || !(o2 > 1)) return null;
@@ -222,4 +242,4 @@ module.exports = {
   clampP, logit, sigmoid, logLoss, accuracy,
   weightGrid, fitWeights, applyCalib, fitCalib,
   foldKey, walkForwardOOF, sequentialCalibLogLoss, marketProb,
-  fitLogistic, predictLogistic, blendP, applyPairTilt };
+  fitLogistic, predictLogistic, blendP, applyPairTilt, applySRStack };

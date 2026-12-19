@@ -19,7 +19,8 @@ const path = require('path');
 const Papa = require('papaparse');
 const { matchProb } = require('./lib/analyticProb');
 const { predElo, expected } = require('./eloCore');
-const { applyCalib, blendP, applyPairTilt } = require('./lib/evalCore');
+const { applyCalib, blendP, applyPairTilt, applySRStack } = require('./lib/evalCore');
+const { serveProbDiff } = require('./serveReturnEloCore');
 const { normName, normSurface, matchRoster } = require('./lib/espnParse');
 const { matchEvent } = require('./lib/events');
 const ENGINE = require('../src/engineConfig.json'); // per tour x surface blend weights
@@ -59,6 +60,12 @@ function loadTour(tour) {
   }
   const elo = fs.existsSync(path.join(dir, 'elo.json'))
     ? JSON.parse(fs.readFileSync(path.join(dir, 'elo.json'), 'utf8')) : {};
+  // Serve/return Elo artifact (computeServeReturnElo.js) for the srTilt
+  // adjustment in predict(). Absent artifact = no adjustment, never a
+  // crash: the tilt is an add-on to the blend, not a dependency of it.
+  const sr = (() => {
+    try { return JSON.parse(fs.readFileSync(path.join(dir, 'sr-elo.json'), 'utf8')); } catch { return null; }
+  })();
 
   // Completed matches (short-id pairs) for grading, keyed by sorted pair.
   const idMap = JSON.parse(fs.readFileSync(path.join(RAW, 'player-id-map.json'), 'utf8'));
@@ -108,7 +115,7 @@ function loadTour(tour) {
     }
   } catch { /* no record yet - every pairing reads as no history (0.5) */ }
 
-  return { tour, dir, roster, statsBySurface, upsetBySurface, elo, completed, feedLatest, pairSurf, bestOf: tour === 'wta' ? 3 : 5 };
+  return { tour, dir, roster, statsBySurface, upsetBySurface, elo, sr, completed, feedLatest, pairSurf, bestOf: tour === 'wta' ? 3 : 5 };
 }
 
 const probsFromRow = (r) => [r.p1, r.p2, r.p3, r.p4, r.p5, r.p6].map((v) => Number(v) || 0);
@@ -192,7 +199,27 @@ function predict(ctx, a, b, surface, bestOf) {
   // for pairings with no meetings on this surface, which makes the tilt the
   // identity there.
   const tiltB = (ENGINE.pairTilt && ENGINE.pairTilt.b && ENGINE.pairTilt.b[ctx.tour] && ENGINE.pairTilt.b[ctx.tour][surface]) || 0;
-  const smashP = applyPairTilt(blendCal, h2hP, tiltB);
+  const tiltedP = applyPairTilt(blendCal, h2hP, tiltB);
+
+  // Serve/return Elo adjustment (Track B, Dec 2026), on top of the tilted
+  // blend: p' = sigmoid(w0 * logit(p) + wSR * fSR) with fSR the
+  // antisymmetric serve-point probability difference between the two
+  // players' serve/return ratings. ATP only - engineConfig srTilt.enabled
+  // is false for WTA (the mechanism gate rejected WTA: grass and two
+  // folds hurt) and no WTA coefficients exist. The production re-gate
+  // (expSRProductionGate.js) passed this stack form against the
+  // production blend; the pairTilt-style single-coefficient form was not
+  // used because it hurt hard. A player without ratings in the artifact
+  // leaves the probability untouched.
+  let smashP = tiltedP;
+  const srCfg = ENGINE.srTilt;
+  if (srCfg && srCfg.enabled && srCfg.enabled[ctx.tour] && srCfg[ctx.tour] && ctx.sr && ctx.sr.players) {
+    const rA = ctx.sr.players[a.id], rB = ctx.sr.players[b.id];
+    if (rA && rB) {
+      const fSR = serveProbDiff(rA, rB, surface, ctx.sr.baseServe);
+      smashP = applySRStack(tiltedP, fSR, srCfg[ctx.tour].w0, srCfg[ctx.tour].wSR);
+    }
+  }
 
   const probs = { smash: smashP, sim: simP, elo: eloP, rank: rankP, upset: upsetP };
   const engine = probs[best] != null ? best : 'smash';
