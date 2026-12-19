@@ -376,6 +376,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends fonts-barlow 2> /dev/null || echo "fonts-barlow unavailable (expected); using DejaVu Sans Condensed"
           fc-list | grep -i -E 'barlow|condensed' || echo "WARNING: no condensed font registered"
           npm install --no-save sharp
+          npm run build-market-scoreboard
           npm run build-share-assets
 
       # Animated assets (title-odds race, countdown) - ffmpeg ships on the
