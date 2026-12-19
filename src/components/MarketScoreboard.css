@@ -1,0 +1,70 @@
+/* SMASH vs Market scoreboard - indigo stage, edge palette (cyan/lime). */
+.msb-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 18px auto 0;
+  max-width: 1060px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(90deg, #1a1640, #0d0a22);
+  color: #fff;
+  text-decoration: none;
+}
+.msb-strip:hover { color: #fff; border-color: rgba(49, 225, 255, 0.45); }
+.msb-strip-title { font-weight: 800; letter-spacing: 0.05em; font-size: 14px; }
+.msb-strip-title .msb-vs { color: #31e1ff; }
+.msb-strip-sub { font-size: 13px; color: #93a6c0; }
+.msb-strip-cells { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
+.msb-strip-cells b { color: #c8ff2e; }
+
+.msb-panel {
+  margin: 22px 0 6px;
+  padding: 18px 20px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, #1a1640, #060413);
+  color: #fff;
+}
+.msb-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.msb-panel-title { font-size: 19px; font-weight: 800; margin: 0; }
+.msb-panel-sub { font-size: 12.5px; color: #93a6c0; }
+.msb-row {
+  display: flex;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 15px;
+}
+.msb-row-label { width: 78px; font-weight: 700; }
+.msb-row-smash { color: #c8ff2e; font-weight: 800; font-size: 17px; }
+.msb-row-vs { color: #93a6c0; margin: 0 9px; }
+.msb-chip {
+  margin-left: auto;
+  border: 1.5px solid;
+  border-radius: 999px;
+  padding: 2px 11px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.msb-ahead { color: #c8ff2e; border-color: #c8ff2e; }
+.msb-even { color: #31e1ff; border-color: #31e1ff; }
+.msb-behind { color: #ff9f43; border-color: #ff9f43; }
+.msb-dis {
+  margin: 12px 0 0;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+.msb-dis b { color: #c8ff2e; }
+.msb-method { margin: 10px 0 2px; font-size: 12px; color: #93a6c0; }
