@@ -61,6 +61,7 @@
     "build-market-gap": "node data-pipeline/buildMarketGap.js",
     "build-tuner-history": "node data-pipeline/buildTunerHistory.js",
     "compute-elo": "node data-pipeline/computeElo.js",
+    "compute-sr-elo": "node data-pipeline/computeServeReturnElo.js",
     "build-predictions": "node data-pipeline/buildPredictions.js",
     "check-guardrails": "node data-pipeline/checkGuardrails.js",
     "check-plan-calibration": "node data-pipeline/checkPlanCalibration.js",
