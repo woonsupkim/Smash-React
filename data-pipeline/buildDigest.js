@@ -183,6 +183,25 @@ function mirrorPhoto(tour, id) {
   return mirrorFile(src, dest) ? `${SITE}/data/digest/players/${t}/${id}.png` : null;
 }
 
+// mirrorPhoto only mirrors the players an edition features, so the PR #44
+// refresh-on-differ fix never reached anyone else: a Dec 2026 refresh flipped
+// exactly the 6 featured players and left 128 of 136 mirrors frozen on the
+// old scrape, shevc.png included. Every build therefore syncs the whole set
+// up front - featured or not, a stale mirror refreshes and a missing one is
+// created. A mirror whose source is gone is left alone, never deleted.
+function syncAllPhotoMirrors(srcMap = PHOTO_SRC, outRoot = PHOTO_OUT) {
+  let synced = 0;
+  for (const tour of ['atp', 'wta']) {
+    const srcDir = srcMap[tour];
+    if (!srcDir || !fs.existsSync(srcDir)) continue;
+    for (const file of fs.readdirSync(srcDir)) {
+      if (!/\.png$/i.test(file)) continue;
+      if (mirrorFile(path.join(srcDir, file), path.join(outRoot, tour, file))) synced++;
+    }
+  }
+  return synced;
+}
+
 // The market's own read on our pick, with the bookmaker's margin divided out.
 // Same vig-stripping the Risk Lab uses, so the two never disagree.
 function marketProb(p) {
@@ -799,6 +818,10 @@ async function main() {
   // a failure here should kill the build loudly rather than mail a digest
   // with no money sections.
   staking = await planSettle.ready();
+  // Sync every headshot mirror before anything reads one (see
+  // syncAllPhotoMirrors): the featured-only mirroring below is not enough.
+  const mirrored = syncAllPhotoMirrors();
+  if (mirrored) console.log(`Headshot mirrors synced: ${mirrored}.`);
   const scorecard = readJson(path.join(DATA, 'daily_scorecard.json'));
   const track = readJson(path.join(DATA, 'track_record.json'));
   const predsDoc = readJson(path.join(DATA, 'predictions.json'));
@@ -2334,4 +2357,8 @@ async function main() {
   });
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}
+
+module.exports = { mirrorFile, mirrorPhoto, syncAllPhotoMirrors };
