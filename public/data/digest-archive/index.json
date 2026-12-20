@@ -1,6 +1,14 @@
 {
-  "generatedAt": "2026-12-15T10:20:30.223Z",
+  "generatedAt": "2026-12-20T16:03:09.838Z",
   "editions": [
+    {
+      "mode": "daily",
+      "date": "2026-12-20",
+      "file": "daily-2026-12-20.html",
+      "subject": "1 from 1. Let us enjoy this one",
+      "summary": "1 of 1 called on 2026-12-19",
+      "builtAt": "2026-12-20T16:03:09.838Z"
+    },
     {
       "mode": "daily",
       "date": "2026-12-15",

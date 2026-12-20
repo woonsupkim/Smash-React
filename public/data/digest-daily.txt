@@ -1,4 +1,4 @@
-SMASH DAILY - Tuesday, December 15
+SMASH DAILY - Sunday, December 20
 
 1 from 1 yesterday. A clean sweep, and no, that is not the usual.
 
@@ -9,12 +9,12 @@ ON COURT TODAY
 
 THE MONEY QUESTION: nothing worth staking today. https://smash-react.vercel.app/risk
 
-COMING UP: 34 days to the Australian Open (hard)
-  ATP: Jannik Sinner 35% (+0), Carlos Alcaraz 20% (-1), Alexander Zverev 8% (-1)
-  WTA: Elena Rybakina 25% (-2), Mirra Andreeva 16% (+0), Iga Swiatek 12% (+1)
+COMING UP: 29 days to the Australian Open (hard)
+  ATP: Jannik Sinner 37% (+3), Carlos Alcaraz 24% (+3), Alexander Zverev 7% (-1)
+  WTA: Elena Rybakina 27% (+2), Mirra Andreeva 17% (+1), Aryna Sabalenka 15% (+3)
   https://smash-react.vercel.app/draw
 
-SEASON: 74% (2,015 of 2,711)
+SEASON: 75% (2,093 of 2,784)
 
 See today's full card: https://smash-react.vercel.app/today
 

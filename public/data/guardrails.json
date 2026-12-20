@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T10:20:27.728Z",
+  "generatedAt": "2026-12-20T16:03:07.031Z",
   "window": 40,
   "minN": 25,
   "cells": [
@@ -9,21 +9,21 @@
       "label": "ATP hard",
       "engine": "smash",
       "status": "ok",
-      "n": 292,
-      "seasonAcc": 77,
+      "n": 295,
+      "seasonAcc": 78,
       "recentN": 40,
       "recentAcc": 78,
-      "rankRecentAcc": 78,
+      "rankRecentAcc": 75,
       "recentEngines": {
         "smash": 78,
-        "sim": 80,
+        "sim": 70,
         "elo": 78,
-        "rank": 78,
-        "upset": 73
+        "rank": 75,
+        "upset": 70
       },
       "bestRecent": {
-        "engine": "sim",
-        "acc": 80
+        "engine": "smash",
+        "acc": 78
       },
       "reasons": []
     },
@@ -33,20 +33,20 @@
       "label": "ATP clay",
       "engine": "smash",
       "status": "ok",
-      "n": 180,
+      "n": 176,
       "seasonAcc": 72,
       "recentN": 40,
-      "recentAcc": 68,
+      "recentAcc": 70,
       "rankRecentAcc": 68,
       "recentEngines": {
-        "smash": 68,
-        "sim": 70,
-        "elo": 70,
+        "smash": 70,
+        "sim": 68,
+        "elo": 68,
         "rank": 68,
-        "upset": 70
+        "upset": 68
       },
       "bestRecent": {
-        "engine": "sim",
+        "engine": "smash",
         "acc": 70
       },
       "reasons": []
@@ -57,20 +57,20 @@
       "label": "ATP grass",
       "engine": "smash",
       "status": "ok",
-      "n": 71,
-      "seasonAcc": 80,
+      "n": 70,
+      "seasonAcc": 79,
       "recentN": 40,
-      "recentAcc": 78,
+      "recentAcc": 75,
       "rankRecentAcc": 78,
       "recentEngines": {
-        "smash": 78,
-        "sim": 75,
+        "smash": 75,
+        "sim": 65,
         "elo": 78,
         "rank": 78,
-        "upset": 75
+        "upset": 65
       },
       "bestRecent": {
-        "engine": "smash",
+        "engine": "elo",
         "acc": 78
       },
       "reasons": []
@@ -81,21 +81,21 @@
       "label": "WTA hard",
       "engine": "smash",
       "status": "ok",
-      "n": 335,
-      "seasonAcc": 80,
+      "n": 349,
+      "seasonAcc": 82,
       "recentN": 40,
-      "recentAcc": 83,
+      "recentAcc": 93,
       "rankRecentAcc": 83,
       "recentEngines": {
-        "smash": 83,
-        "sim": 57,
-        "elo": 83,
+        "smash": 93,
+        "sim": 63,
+        "elo": 90,
         "rank": 83,
-        "upset": 68
+        "upset": 63
       },
       "bestRecent": {
         "engine": "smash",
-        "acc": 83
+        "acc": 93
       },
       "reasons": []
     },
@@ -105,21 +105,21 @@
       "label": "WTA clay",
       "engine": "smash",
       "status": "ok",
-      "n": 159,
-      "seasonAcc": 77,
+      "n": 161,
+      "seasonAcc": 76,
       "recentN": 40,
-      "recentAcc": 83,
-      "rankRecentAcc": 83,
+      "recentAcc": 80,
+      "rankRecentAcc": 80,
       "recentEngines": {
-        "smash": 83,
+        "smash": 80,
         "sim": 63,
-        "elo": 85,
-        "rank": 83,
+        "elo": 83,
+        "rank": 80,
         "upset": 63
       },
       "bestRecent": {
         "engine": "elo",
-        "acc": 85
+        "acc": 83
       },
       "reasons": []
     },
@@ -129,21 +129,21 @@
       "label": "WTA grass",
       "engine": "smash",
       "status": "ok",
-      "n": 53,
-      "seasonAcc": 87,
+      "n": 52,
+      "seasonAcc": 88,
       "recentN": 40,
-      "recentAcc": 83,
-      "rankRecentAcc": 83,
+      "recentAcc": 85,
+      "rankRecentAcc": 85,
       "recentEngines": {
-        "smash": 83,
-        "sim": 83,
-        "elo": 83,
-        "rank": 83,
-        "upset": 83
+        "smash": 85,
+        "sim": 85,
+        "elo": 85,
+        "rank": 85,
+        "upset": 85
       },
       "bestRecent": {
         "engine": "smash",
-        "acc": 83
+        "acc": 85
       },
       "reasons": []
     }
