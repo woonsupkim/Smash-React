@@ -54,9 +54,6 @@ function pickAssets(assets) {
   take((a) => a.category === 'daily' && a.type === 'carousel-cover' && a.format === 'square');
   take((a) => a.category === 'daily' && a.type === 'carousel-cover');
   take((a) => a.category === 'daily' && a.type === 'results');
-  // The day's money, which is the post people actually engage with and the
-  // one the results card deliberately does not carry.
-  take((a) => a.category === 'daily' && a.type === 'day-money');
   // An upset - our pick against the market's favourite - then the seed
   // autopsies and milestones. 'misses' is listed explicitly because the
   // autopsy card moved out of 'moments' when "upset" was redefined as a

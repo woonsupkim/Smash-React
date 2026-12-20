@@ -6,15 +6,14 @@
  * set, because the top of this file is where anyone looks for the map.
  *
  * ONE MESSAGE PER CARD is the rule. A card carrying two numbers buries one of
- * them, and the pairs that matter most point opposite ways: a day's record
- * against its money, and a week's hit rate against its return. This week
- * called 75% of winners and lost 8.7% - on one card that reads as a
- * contradiction, on two it reads as the lesson.
+ * them. The money cards that once paired a record with its return (day money,
+ * week money, the $10 test, the live plan, the parlay card, week best, and
+ * the settled weekly plan) were retired in Dec 2026: the kit states the
+ * record, never what a stake on it paid.
  *
  * DAILY - today's data:
  *   title-odds-{tour}.png  championship race / champion card
  *   results.png            yesterday's record, misses included, no-calls out
- *   day-money.png          what $10 a call did to a wallet yesterday
  *   todays-calls.png       the day's locked calls (absent when we call none)
  *   match-N.png            one card per locked upcoming pick
  *
@@ -27,15 +26,10 @@
  *
  * WEEKLY:
  *   weekly.png             the week's record
- *   week-money.png         the week's return, stated separately
- *   week-best.png          the five calls that paid best
- *   weekly-plan.png        the recommended plan, settled
  *
  * EDGE - us against the market:
- *   edge-dollar.png        the $10 test across every graded split
  *   edge-split.png         the split record
  *   edge-forward.png       a pending split (needs a future disagreement)
- *   edge-live-plan.png     the live tournament, plan vs market favourite
  *
  * DRAW:
  *   draw-road-{tour}.png   the road to the title
@@ -78,7 +72,6 @@ const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
 const { nextSlam } = require('./lib/slamCalendar');
-const planSettle = require('./lib/planSettle');
 const { rowNoCall, ledgerNoCall, thresholdFor, TABLE: CUTOFFS } = require('./lib/noCall');
 
 let sharp;
@@ -133,9 +126,9 @@ function marketProbOfOurPick(p) {
   const q1 = 1 / p.lockOdd1, q2 = 1 / p.lockOdd2;
   return (p.favorite === p.p1 ? q1 : q2) / (q1 + q2);
 }
-// The flat stake every money card uses. $10 rather than $1: a dollar reads as
-// a toy and makes the exercise look hypothetical, where ten is a stake a
-// reader recognises and the numbers are ones they would actually feel.
+// The reference stake the upset card prices its return against. It is the
+// last money figure left in the kit after the Dec 2026 retirement of the
+// money cards; it survives only inside that one stat and its caption.
 const STAKE = 10;
 const SQ = 1080;
 const ST_W = 1080, ST_H = 1920;
@@ -809,7 +802,7 @@ async function pollCard(p, file) {
   ]);
 }
 
-// ── DAILY: cover / parlay / slate story / results (typographic) ────────────
+// ── DAILY: cover / slate story / results (typographic) ────────────────────
 // ── Carousel bookends ───────────────────────────────────────────────────
 //
 // Every carousel needs a cover that says what it is and a closer that says
@@ -879,38 +872,6 @@ async function coverCard(picks, sc, file) {
   ${T('body', subTxt, 64, 672, 34, { fill: C_MUTE }).svg}
   ${sChip(SQ / 2, 742, sc.proofPill.toUpperCase(), a)}
   ${sBar(SQ, SQ, 'SWIPE FOR EVERY PICK  →', a)}
-  </svg>`;
-  await render(file, base);
-}
-
-async function parlayCard(picks, file) {
-  const a = paletteFor(picks[0]?.event, 'calls');
-  const n = Math.min(picks.length, 8);
-  const startY = 300 + Math.max(0, (6 - n)) * 24;
-  const mult = picks.reduce((m, p) => m * (1 / p.favProb), 1);
-  const pAll = picks.reduce((m, p) => m * p.favProb, 1);
-  const rows = picks.slice(0, 8).map((p, i) => {
-    const y = startY + i * 58;
-    const fav = last(p.favName), opp = last(p.favorite === p.p1 ? p.name2 : p.name1);
-    const favW = measureT('body', fav + ' ', 32);
-    return `
-    ${T('body', fav, 130, y, 32, { fill: 'rgba(255,255,255,0.92)' }).svg}
-    ${T('bodyMed', `over ${opp}`, 130 + favW, y, 30, { fill: 'rgba(255,255,255,0.42)' }).svg}
-    ${T('black', pctTxt(p.favProb), SQ - 130, y, 36, { anchor: 'end', fill: a.key }).svg}`;
-  }).join('');
-  const lineY = startY + 6 + n * 58;
-  const heroY = Math.min(lineY + 90, 852);
-  const divY = Math.min(lineY, heroY - 92);
-  const payTxt = `$10 → $${(10 * mult).toFixed(0)}`;
-  const base = `<svg width="${SQ}" height="${SQ}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
-  ${sStage(a, SQ, SQ, { ghost: '$' })}
-  ${sMast(SQ, 'If Every Call Hits', a)}
-  ${T('anton', 'THE SLATE', 60, 252, 112, { fill: C_WHITE }).svg}
-  ${rows}
-  <line x1="130" y1="${divY}" x2="${SQ - 130}" y2="${divY}" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
-  ${T('anton', payTxt, SQ / 2, heroY, fitT('anton', payTxt, 128, SQ - 150), { anchor: 'middle', fill: a.key }).svg}
-  ${T('body', `at fair odds · all ${picks.length} hit ${pctTxt(pAll)} · not betting advice`, SQ / 2, heroY + 42, 25, { anchor: 'middle', fill: 'rgba(255,255,255,0.6)' }).svg}
-  ${sBar(SQ, SQ, 'SEE TODAY’S FULL SLATE  →', a)}
   </svg>`;
   await render(file, base);
 }
@@ -1331,89 +1292,6 @@ async function reportCard({ eyebrowText, headline1, headline2, stats, footNote, 
   await render(file, base);
 }
 
-// ── One message per card ───────────────────────────────────────────────────
-// Every card below exists because a card carrying two messages buries one of
-// them. The pairs that matter most: a day's RECORD and its MONEY, and a
-// week's HIT RATE and its RETURN. Those routinely point opposite ways - this
-// week called 75% of winners and still lost 8.7% - and a single card showing
-// both reads as a contradiction rather than as the lesson.
-
-const money = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`;
-const pctOf = (v) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}%`;
-
-// What a flat stake on every graded call would have returned. Priced rows
-// only, because an unpriced call cannot be settled.
-// `n` is the PRICED count, not the row count, and `hits` counts only among
-// those. Mixing them is the fault this whole session keeps turning up: an
-// unpriced call cannot be staked or settled, so counting it in the denominator
-// of a money figure understates the return, and counting correct-among-priced
-// over all-rows understated the week's record as 47% when it was 75%. Every
-// figure here shares one denominator; the record over ALL calls is returned
-// separately as `acc` so a card never has to divide across populations.
-function stakeRun(rows) {
-  let staked = 0, ret = 0, hits = 0, priced = 0, correctAll = 0;
-  for (const r of rows) {
-    if (r.correct) correctAll++;
-    const o = ourPrice(r);
-    if (!(o > 1)) continue;
-    priced++;
-    staked += STAKE;
-    if (r.correct) { ret += STAKE * o; hits++; }
-  }
-  return {
-    n: priced,
-    total: rows.length,
-    staked,
-    hits,
-    acc: rows.length ? Math.round((correctAll / rows.length) * 100) : 0,
-    profit: ret - staked,
-    roi: staked ? ((ret - staked) / staked) * 100 : 0,
-  };
-}
-
-// DAILY: what yesterday's calls did to a wallet. Deliberately separate from
-// the record card - "did we call it right" and "what did it pay" are two
-// questions and the money is the one that gets buried.
-async function dayMoneyCard(run, dayISO, file, when = null) {
-  const up = run.profit >= 0;
-  // The PERCENTAGE leads, not the dollar figure.
-  //
-  // A headline of "+$4.60" says nothing without knowing what was risked to
-  // get it, and the amount risked changes every day with the size of the
-  // card - so the one number that is comparable day to day was buried in the
-  // stat row while an incomparable one took the headline. The dollars stay,
-  // rebased onto a fixed $10 so they mean the same thing on a three-match
-  // Tuesday as on a fifteen-match Saturday.
-  const back = 10 * (1 + run.roi / 100);
-  // TWO NUMBERS ON TWO BASES, and the labels have to say which is which.
-  //
-  // The headline is NET: profit over stake, so a losing day carries a minus
-  // sign. The dollar stat is GROSS: stake returned plus winnings, which is the
-  // same fact rebased. They are not in conflict, but "-2.7%" sitting beside
-  // "$9.73" invites the reader to check the arithmetic and conclude one of
-  // them is broken, so each label now names its own basis.
-  //
-  // The count is PRICED LEDGER CALLS, which is a smaller population than the
-  // results card's. That card reads track_record.json, which grades every
-  // match the model scored; this one reads the forward ledger and then keeps
-  // only rows carrying a stampable price, because a call with no price cannot
-  // move a wallet. Same day, honestly different denominators - so this one
-  // says which it is rather than both claiming the word "calls".
-  await reportCard({
-    eyebrowText: `${when && !when.isYesterday ? `${when.poss} calls` : "Yesterday's calls"} · ${dayISO}`,
-    headline1: pctOf(run.roi),
-    headline2: 'RETURN ON STAKE',
-    stats: [
-      { value: `$${back.toFixed(2)}`, label: 'back on every $10 staked, stake included' },
-      { value: `${run.hits}/${run.n}`, label: 'priced calls that landed' },
-    ],
-    footNote: 'hypothetical · settled at the price stamped before play · not betting advice',
-    file,
-    accent: up ? PAL.calls.key : '#ff5c5c',
-    cta: '',
-  });
-}
-
 // DAILY: the day's calls, named. One card, because a follower wants the slate
 // in a glance; the per-match cards already exist for depth.
 async function todaysCallsCard(calls, file) {
@@ -1456,74 +1334,6 @@ async function upsetCallCard(p, file) {
     file,
     accent: PAL.edge.key,
     cta: 'EVERY DISAGREEMENT  →',
-  });
-}
-
-// EDGE: the live tournament, plan against market, on THE SAME MONEY.
-//
-// The first version of this card compared the plan's profit to flat-betting
-// the market's favourite at a fixed stake per match - and the market staked
-// $650 where the plan staked $187, so it "won" on absolute profit purely by
-// risking three and a half times as much. Two numbers measuring different
-// amounts of money is not a comparison, and putting both on a card just moved
-// the problem to the reader.
-//
-// The baseline is now scaled to the plan's own total stake: the same $187,
-// spread evenly over every match those days. ROI is unchanged by scaling, so
-// the percentages mean what they always did, and the dollar figures finally
-// answer the question a reader is actually asking - same money in, which came
-// out ahead.
-async function livePlanCard({ event, days, profit, staked, roi, up, mktProfit, mktRoi }, file) {
-  await reportCard({
-    eyebrowText: `${event} · following the recommended plan`,
-    headline1: pctOf(roi),
-    headline2: 'ON THE MONEY',
-    stats: [
-      { value: money(profit), label: `profit on $${staked.toFixed(0)} staked, ${days} days` },
-      { value: `${up}/${days}`, label: 'days in front' },
-      { value: money(mktProfit), label: `the same $${staked.toFixed(0)} flat on the market's favourite (${pctOf(mktRoi)})` },
-    ],
-    footNote: 'same money in, both ways · not betting advice',
-    file,
-    accent: roi >= 0 ? PAL.edge.key : '#ff5c5c',
-    cta: 'SIZE TODAY\'S CARD  →',
-  });
-}
-
-// WEEKLY: the week's money, separate from the week's record.
-async function weekMoneyCard(run, file) {
-  const up = run.profit >= 0;
-  await reportCard({
-    eyebrowText: 'The week · if you had followed every call',
-    headline1: money(run.profit),
-    headline2: 'ON THE WEEK',
-    stats: [
-      { value: pctOf(run.roi), label: `return on $${run.staked} staked` },
-      { value: `${run.hits}/${run.n}`, label: 'calls that landed' },
-      { value: `${run.acc}%`, label: `of winners called across all ${run.total} - a different question` },
-    ],
-    footNote: 'hypothetical · every call priced before play · not betting advice',
-    file,
-    accent: up ? PAL.calls.key : '#ff5c5c',
-    cta: 'THE FULL LEDGER  →',
-  });
-}
-
-// WEEKLY: the five calls that paid best. Ranked by PRICE, not by confidence -
-// the point of the card is what the week actually returned.
-async function weekBestCard(rows, file) {
-  await reportCard({
-    eyebrowText: 'The week · the five that paid best',
-    headline1: 'THE FIVE',
-    headline2: 'THAT PAID',
-    stats: rows.slice(0, 5).map((r) => ({
-      value: `$${(STAKE * ourPrice(r)).toFixed(2)}`,
-      label: `${last(r.favName)} over ${last(r.favorite === r.p1 ? r.name2 : r.name1)}`,
-    })),
-    footNote: `$${STAKE} a call · every one locked before play`,
-    file,
-    accent: PAL.calls.key,
-    cta: 'EVERY CALL, GRADED  →',
   });
 }
 
@@ -1849,32 +1659,6 @@ async function edgeSplitCard(m, tour, file) {
   ${sBar(SQ, SQ, 'EVERY SPLIT, GRADED  →', a, { sub: 'ONE SIDE IS RIGHT · BOTH GET GRADED' })}
   </svg>`;
   await render(file, base, comps);
-}
-
-// The $10 test: flat-stake payout of our picks vs the market's own favorites
-// across every graded split, settled at the price stamped before play. The
-// honesty footnote is non-negotiable - this card flirts with betting language.
-//
-async function dollarTestCard(edge, file) {
-  const money = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(0)}`;
-  await reportCard({
-    eyebrowText: `The Edge · The $${STAKE} Test`,
-    headline1: `$${STAKE} ON EVERY`,
-    headline2: 'SPLIT',
-    // BOTH sides. The two HIT RATES are forced to sum to 100% on a split, so
-    // only one of those is worth printing - but the returns are not forced,
-    // because the sides are paid at different prices, and the gap between
-    // them is the whole point of the card.
-    stats: [
-      { value: money(edge.usNet * STAKE), label: `our picks, net of $${edge.n * STAKE} staked` },
-      { value: money(edge.mktNet * STAKE), label: "the market's own favorites, same stakes" },
-      { value: `${edge.usAcc}%`, label: `winners called on the ${edge.n} splits` },
-    ],
-    footNote: 'hypothetical · settled at the price stamped before play · not betting advice',
-    file,
-    accent: edge.usNet >= 0 ? PAL.edge.key : '#ff5c5c',
-    cta: 'THE EDGE BOARD  →',
-  });
 }
 
 // A FORWARD split: a still-pending pick where we back the market's underdog
@@ -2626,7 +2410,6 @@ function loadForms(tour) {
 }
 
 async function run() {
-  await planSettle.ready();
   fs.mkdirSync(OUT, { recursive: true });
   const sc = JSON.parse(fs.readFileSync(path.join(DATA, 'daily_scorecard.json'), 'utf8'));
   const track = JSON.parse(fs.readFileSync(path.join(DATA, 'track_record.json'), 'utf8'));
@@ -2725,7 +2508,7 @@ async function run() {
   // slate, not yesterday's straggler that finished but hasn't been graded
   // (result not yet fetched). Without the date gate, the sort-ascending below
   // surfaces the oldest ungraded pending row first, and the flagship cover /
-  // match / parlay / tape cards end up built around days-old #100-ranked
+  // match / tape cards end up built around days-old #100-ranked
   // coin-flips instead of the day's real headliners.
   //
   // Anchored to a DAY rather than to an instant. `date >= NOW` has no notion
@@ -2819,12 +2602,6 @@ async function run() {
       const { p, h, pair } = withHistory;
       await rivalryCard(p, h, pair, 'rivalry.png');
       add('rivalry.png', 'rivalry', 'square', 'today', `${last(p.name1)} vs ${last(p.name2)}, meeting number ${withHistory.meetings + 1}. Career: ${h.w1}-${h.w2}.${pair.n ? ` We've called ${pair.correct} of ${pair.n} of their matches right.` : ''} ${matchLink(p)} ${tags}`);
-    }
-
-    if (picks.length >= 2) {
-      await parlayCard(picks, 'parlay.png');
-      const mult = picks.reduce((m, p) => m * (1 / p.favProb), 1);
-      add('parlay.png', 'carousel-closer', 'square', 'today', `If every call today hits, $10 at fair odds returns $${(10 * mult).toFixed(0)}. Every pick public, every result graded. Not betting advice. ${tags}`);
     }
 
     await slateStory(picks, sc, 'slate-story.png');
@@ -2968,23 +2745,8 @@ async function run() {
     add('results.png', 'results', 'square', 'recap', `Receipts from ${sc.yesterday.date}: called ${sc.yesterday.correct} of ${sc.yesterday.n} winners. Season benchmark: ${sc.season.acc}%. Wins and misses, all public. ${tags}`);
   }
 
-  // ── DAILY: the money, the day's calls, and the disagreements ────────────
-  // Split out of the results card on purpose: "did we call it right" and
-  // "what did it pay" are different questions, and a single card answering
-  // both buries the second one.
-  {
-    const ledger = settledLedger;
-    const when = RECAP;
-    const lastDay = when?.day;
-    const dayRows = lastDay ? ledger.filter((p) => eventDay(p.date) === lastDay) : [];
-    const run = stakeRun(dayRows);
-    if (run.staked > 0) {
-      await dayMoneyCard(run, lastDay, 'day-money.png', when);
-      add('day-money.png', 'day-money', 'square', 'recap',
-        `Every priced call we made on ${lastDay}, backed flat: ${pctOf(run.roi)} on the day, ${run.hits} of ${run.n} priced calls landed. $10 staked comes back $${(10 * (1 + run.roi / 100)).toFixed(2)}, stake included. No-calls excluded - we do not stake what we will not call. Hypothetical, settled at the price stamped before play, not betting advice. ${SITE}/track-record ${tags}`,
-        `${when.poss.charAt(0).toUpperCase()}${when.poss.slice(1)} calls returned ${pctOf(run.roi)} on the day.`);
-    }
-
+  // ── DAILY: the day's calls and the disagreements ───────────────────────
+    {
     // Today's calls, and the ones where we take the underdog. Both can be
     // legitimately empty - a card with nothing on it is not shipped, and the
     // restraint card in promo is the honest thing to post instead.
@@ -3124,71 +2886,6 @@ async function run() {
         file: 'weekly.png',
       });
       add('weekly.png', 'weekly', 'square', 'weekly', `The week in calls: ${correct} of ${weekMs.length} winners called${beat ? `, ${beat} wins over the bookies` : ''}. Season benchmark: ${sc.season.acc}%. ${SITE}/track-record ${tags}`);
-    }
-
-    // The week's plan, settled: $100 a day into each of the builder's plans,
-    // every stake settled at the locked odds, summed across the week. The
-    // card prints a losing week as plainly as a winning one - that honesty is
-    // the product, and the caption says which it was.
-    {
-      const days = [...new Set(weekMs.map((m) => eventDay(m.date)))].sort();
-      const totals = new Map();
-      let recTotal = 0, recDays = 0;
-      for (const dayISO of days) {
-        const settled = planSettle.planReturns((preds && preds.predictions) || [], dayISO);
-        if (!settled) continue;
-        for (const pl of settled.plans) {
-          const t = totals.get(pl.id) || { label: pl.label, profit: 0 };
-          t.profit += pl.profit;
-          totals.set(pl.id, t);
-          if (pl.id === settled.recommendedId) { recTotal += pl.profit; recDays++; }
-        }
-      }
-      if (recDays >= 3) {
-        const money = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(0)}`;
-        const rows = [...totals.values()];
-        const best = rows.reduce((x, y) => (y.profit > x.profit ? y : x));
-        await reportCard({
-          eyebrowText: 'the plan, settled',
-          headline1: money(recTotal),
-          headline2: recTotal >= 0 ? 'UP ON THE WEEK' : 'DOWN ON THE WEEK',
-          stats: [
-            { value: `$${planSettle.PLAN_BUDGET}/DAY`, label: `into the recommended plan, ${recDays} days, locked odds` },
-            ...rows.map((t) => ({ value: money(t.profit), label: t.label.toLowerCase() })),
-          ],
-          footNote: 'hypothetical, settled at the prices we stamped before play',
-          themeKey: 'brand',
-          file: 'weekly-plan.png',
-          accent: recTotal >= 0 ? PAL.calls.key : '#ff5c5c',
-        });
-        add('weekly-plan.png', 'weekly-plan', 'square', 'weekly', `The plan, settled: $${planSettle.PLAN_BUDGET} a day into the builder's recommended plan came out ${money(recTotal)} this week${best.profit !== recTotal ? ` (best of the menu: ${best.label.toLowerCase()} at ${money(best.profit)})` : ''}. Every stake settled at locked odds, ${recDays} days. A ${recTotal >= 0 ? 'good' : 'bad'} week proves nothing on its own - the point is we publish it either way. ${SITE}/risk ${tags}`);
-
-    // ── WEEKLY: the money and the five that paid ──────────────────────────
-    // Separate cards from the record, and this week shows why: 75% of winners
-    // called and still down on the money. One card carrying both reads as a
-    // contradiction rather than as the point.
-    {
-      const ledger = (preds.predictions || []).filter((p) => (p.status === 'won' || p.status === 'lost') && !ledgerNoCall(p));
-      const days = [...new Set(ledger.map((p) => eventDay(p.date)))].sort().slice(-7);
-      const wkRows = ledger.filter((p) => days.includes(eventDay(p.date)));
-      const wk = stakeRun(wkRows);
-      if (wk.staked > 0) {
-        await weekMoneyCard(wk, 'week-money.png');
-        add('week-money.png', 'week-money', 'square', 'weekly',
-          `The week, on the money: $${STAKE} on the ${wk.n} priced calls came back ${money(wk.profit)}, ${pctOf(wk.roi)} on $${wk.staked} staked. We called ${wk.acc}% of winners across all ${wk.total} calls over the same week. Both numbers are true and they are not the same question - hit rate and profit come apart when the calls that land are short-priced. Hypothetical, not betting advice. ${SITE}/track-record ${tags}`,
-          `The week returned ${money(wk.profit)} on a $${STAKE} flat stake.`);
-
-        // Ranked by PRICE, not confidence: the card is about what it returned.
-        const best = wkRows.filter((r) => r.correct && ourPrice(r) > 1).sort((a, b) => ourPrice(b) - ourPrice(a));
-        if (best.length >= 3) {
-          await weekBestCard(best, 'week-best.png');
-          add('week-best.png', 'week-best', 'square', 'weekly',
-            `The five calls that paid best this week, top of the list ${last(best[0].favName)} over ${last(best[0].favorite === best[0].p1 ? best[0].name2 : best[0].name1)} - $${STAKE} back as $${(STAKE * ourPrice(best[0])).toFixed(2)}. Every one locked before play. The week's losses are on the money card beside this one, same size. ${SITE}/track-record ${tags}`,
-            `The five best-paying calls of the week.`);
-        }
-      }
-    }
-      }
     }
 
     // Upset of the week: the market's underdog we backed who came through.
@@ -3420,25 +3117,6 @@ async function run() {
     .map((m) => ({ ...m, _mktP1: impliedP1(m.od1, m.od2) }))
     .filter((m) => pickFav(m) !== m.oddFav);
   if (edgeRows.length >= 20) {
-    let usReturn = 0, mktReturn = 0, usRight = 0, mktRight = 0;
-    for (const m of edgeRows) {
-      const ourOdds = pickFav(m) === m.p1 ? m.od1 : m.od2;
-      const mktOdds = m.oddFav === m.p1 ? m.od1 : m.od2;
-      if (pickCorrect(m)) { usReturn += ourOdds; usRight++; }
-      if (m.oddCorrect) { mktReturn += mktOdds; mktRight++; }
-    }
-    const edge = {
-      n: edgeRows.length,
-      usNet: usReturn - edgeRows.length,
-      mktNet: mktReturn - edgeRows.length,
-      usAcc: Math.round((usRight / edgeRows.length) * 100),
-      mktAcc: Math.round((mktRight / edgeRows.length) * 100),
-    };
-    await dollarTestCard(edge, 'edge-dollar.png');
-    add('edge-dollar.png', 'edge-dollar-test', 'square', 'moments',
-      `The $${STAKE} test: $${STAKE} on each side of every one of the ${edge.n} matches where we and the betting market picked different winners. Our picks: ${edge.usNet >= 0 ? '+' : '-'}$${Math.abs(edge.usNet * STAKE).toFixed(0)}. Their own favorites: ${edge.mktNet >= 0 ? '+' : '-'}$${Math.abs(edge.mktNet * STAKE).toFixed(0)}. Same matches, different prices - a split puts us on the longer ticket. Hypothetical, settled at the price stamped before play, not betting advice. Every split graded: ${SITE}/edge ${tags}`,
-      `The $1 test card: flat-stake payout of our picks versus the market's on ${edge.n} disagreements.`);
-
     // The freshest big split (last 7 days), else the season's biggest gap -
     // the board always has a story to tell.
     const ourP1 = (m) => m.pickProbP1 ?? m.smashProbP1 ?? m.probP1;
@@ -3456,62 +3134,6 @@ async function run() {
         `Edge split card: our call versus the market's on ${split.name1} vs ${split.name2}, graded.`);
     }
   }
-  // ── EDGE: the live tournament, plan against market ─────────────────────
-  // The one card here that can mislead if trimmed. The plan wins on RETURN
-  // while risking a fraction of the money, so it makes LESS profit than
-  // flat-betting the field. Quoting either number alone is a half-truth, so
-  // both go on.
-  {
-    const { liveEventLabel } = (() => {
-      try { return require('./lib/events'); } catch { return {}; }
-    })();
-    const ledger = planSettle.ledgerGraded(preds.predictions || []);
-    // THE LIVE EVENT IS THE MOST RECENT ONE, NOT THE BIGGEST ONE.
-    //
-    // This used to count graded rows per event across a 21-day window and take
-    // the largest. A finished tournament outvotes the running one for as long
-    // as it stays in the window: with Cincinnati at 95 graded rows and the US
-    // Open at 45, the card headlined "CINCINNATI" through the first week of a
-    // slam. Volume is the wrong signal twice over, because the live event is
-    // also the one whose most recent days are still ungraded, so it is always
-    // the smaller count while it matters most.
-    //
-    // Ownership of the LATEST settled day is the right signal, and it reuses
-    // the same majority rule planSettle already partitions days with, so this
-    // card and the tournament totals can never name different events for the
-    // same day. Mirrors what buildDigest does off yesterday's card.
-    const owner = planSettle.eventDayOwner(preds.predictions || []);
-    const liveEvent = [...owner.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))[0]?.[1] || null;
-    const days = liveEvent ? planSettle.eventDays(preds.predictions || [], liveEvent) : [];
-    const run = days.length ? planSettle.planRun(preds.predictions || [], days) : null;
-    if (run && run.days >= 3 && run.staked > 0) {
-      // Same days, same matches, and crucially THE SAME TOTAL STAKE as the
-      // plan: the plan's budget spread evenly over every match on those days.
-      // A fixed per-match stake would have the baseline risking several times
-      // the plan's money, which makes its absolute profit meaningless next to
-      // the plan's. Per-match stake is derived, not assumed.
-      const rows = ledger.filter((m) => days.includes(eventDay(m.date)) && m.lockOdd1 > 1 && m.lockOdd2 > 1);
-      const perMatch = rows.length ? run.staked / rows.length : 0;
-      let mktStaked = 0, mktProfit = 0;
-      for (const m of rows) {
-        const q1 = 1 / m.lockOdd1, q2 = 1 / m.lockOdd2;
-        const fav = q1 > q2 ? m.p1 : m.p2;
-        const o = fav === m.p1 ? m.lockOdd1 : m.lockOdd2;
-        mktStaked += perMatch;
-        mktProfit += m.winner === fav ? perMatch * (o - 1) : -perMatch;
-      }
-      const roi = (run.profit / run.staked) * 100;
-      const mktRoi = mktStaked ? (mktProfit / mktStaked) * 100 : 0;
-      await livePlanCard({
-        event: String(liveEvent).toUpperCase(), days: run.days, profit: run.profit,
-        staked: run.staked, roi, up: run.up, mktProfit, mktStaked, mktRoi,
-      }, 'edge-live-plan.png');
-      add('edge-live-plan.png', 'edge-live-plan', 'square', 'moments',
-        `${liveEvent}, following the recommended plan across ${run.days} settled days: ${money(run.profit)} on $${run.staked.toFixed(2)} staked, ${pctOf(roi)}, ${run.up} of ${run.days} days in front. Put that identical $${run.staked.toFixed(0)} flat across every match on the same days, backing the bookmakers' own favourite, and it comes back ${money(mktProfit)} - ${pctOf(mktRoi)}. Same money in, both ways. Hypothetical, settled at the price stamped before play, not betting advice. Follow for the plan every morning. ${SITE}/risk ${tags}`,
-        `${liveEvent}: the recommended plan returned ${pctOf(roi)} against ${pctOf(mktRoi)} for the market's favourite on the same money.`);
-    }
-  }
-
   // Forward split: a pending pick where we hold the underdog ticket per the
   // lock-time odds (Phase 1 capture). Rendered only when one exists.
   const fwdSplit = (preds.predictions || [])
