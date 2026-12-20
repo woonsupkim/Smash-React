@@ -3771,9 +3771,703 @@ if (require.main === module) {
 // The IG package generator (buildIgPackage.js) drives the carousel-native
 // layouts above and reuses these accessors so its cards can never grade a
 // pick differently from the kit's own cards.
+// ════════════════════════════════════════════════════════════════════════════
+// COLLATERAL SERIES: the portfolio generators' renderers, driven by
+// buildIgSeries.js with selections from lib/igSeries.js (specs in
+// ~/workspace/smash-content-rethink/generator-specs.md). Same Broadcast
+// system as the daily pillars: volt on ink, Anton display, one giant
+// number per card. A player with no cutout in the repo renders
+// typographically - never a substitute image (photoPath's default
+// silhouette is for the site's roster, not for these cards).
+// ════════════════════════════════════════════════════════════════════════════
+
+function cutoutFile(tour, id) {
+  if (!id) return null;
+  const p = path.join(ROOT, 'src', 'assets', tour === 'wta' ? 'players-women' : 'players', `${id}.png`);
+  return fs.existsSync(p) ? p : null;
+}
+
+// Word wrap against the shaped metrics, for the one place a card carries
+// prose (the WML lesson slots, whose text is a human's note).
+function wrapT(fk, text, size, maxW, tracking = 0) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && measureT(fk, next, size, tracking) > maxW) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+const bHeadline = (text, y, size = 120) => T('anton', text, 60, y, fitT('anton', text, size, PT_W - 128), { fill: C_WHITE }).svg;
+const bEyebrow = (text, y, fill = B_VOLT) => T('black', text.toUpperCase(), 64, y, fitT('black', text.toUpperCase(), 25, PT_W - 128, 3), { fill, tracking: 3 }).svg;
+
+// ── THE RISERS ────────────────────────────────────────────────────────────
+async function igRisersCard(sel, { out, tour, tag = null }) {
+  let y = 560;
+  const rows = sel.movers.map((m) => {
+    const s = `
+  ${T('anton', m.name.toUpperCase(), 64, y, fitT('anton', m.name.toUpperCase(), 46, 560), { fill: C_WHITE }).svg}
+  ${T('black', `ELO ${m.current} · MODEL NO. ${m.modelRank}`, 64, y + 36, 21, { fill: B_MUT, tracking: 2 }).svg}
+  ${T('anton', `+${m.delta}`, PT_W - 64, y, 64, { anchor: 'end', fill: B_VOLT }).svg}`;
+    y += 118;
+    return s;
+  }).join('');
+  const top = sel.movers[0];
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${top ? bGhost(`+${top.delta}`, PT_W + 40, 1020, 640) : ''}
+  ${bTop({ chip: tour, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${tour} · last ${sel.window} matches · elo book`, 190)}
+  ${bHeadline('THE RISERS', 330, 150)}
+  ${T('bodyMed', 'the climbers, recomputed from the same Elo file that prices every call', 64, 392, fitT('bodyMed', 'the climbers, recomputed from the same Elo file that prices every call', 28, PT_W - 128), { fill: B_MUT }).svg}
+  ${rows}
+  ${bLower({ left: 'THE RISERS', right: ['LAST 10 MATCHES', 'EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+async function igRisersGapsCard(sel, { out, tour, tag = null }) {
+  let y = 560;
+  const rows = sel.gaps.map((g) => {
+    const s = `
+  ${T('anton', g.name.toUpperCase(), 64, y, fitT('anton', g.name.toUpperCase(), 46, 520), { fill: C_WHITE }).svg}
+  ${T('black', `RANKED NO. ${g.rank} · MODEL NO. ${g.modelRank}`, 64, y + 36, 21, { fill: B_MUT, tracking: 2 }).svg}
+  ${T('anton', `${g.gap}`, PT_W - 64, y, 64, { anchor: 'end', fill: B_VOLT }).svg}
+  ${T('black', 'PLACES', PT_W - 64, y + 36, 21, { anchor: 'end', fill: B_MUT, tracking: 2 }).svg}`;
+    y += 118;
+    return s;
+  }).join('');
+  const top = sel.gaps[0];
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${top ? bGhost(String(top.gap), PT_W + 40, 1020, 640) : ''}
+  ${bTop({ chip: tour, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${tour} · the printed ranking vs our book`, 190)}
+  ${bHeadline('RANKED VS MODEL', 330, 132)}
+  ${T('bodyMed', 'where the official ranking and the model disagree the most', 64, 392, fitT('bodyMed', 'where the official ranking and the model disagree the most', 28, PT_W - 128), { fill: B_MUT }).svg}
+  ${rows}
+  ${bLower({ left: 'RANKED VS MODEL', right: ['ONE BOOK, PRICED DAILY', 'EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── THE PATH ──────────────────────────────────────────────────────────────
+async function igPathCard(sel, featured, { out, tag = null }) {
+  const proj = sel.status === 'projection';
+  let y = 618;
+  const rows = featured.road.map((r) => {
+    const lateSeed = r.oppSeed != null && r.oppSeed <= 8 && ['QF', 'SF', 'F'].includes(r.round);
+    const s = `
+  ${T('black', r.round, 64, y, 26, { fill: lateSeed ? B_VOLT : B_MUT, tracking: 2 }).svg}
+  ${T('anton', r.oppName.toUpperCase(), 190, y, fitT('anton', r.oppName.toUpperCase(), 38, 470), { fill: lateSeed ? B_VOLT : C_WHITE }).svg}
+  ${T('body', r.oppElo != null ? String(r.oppElo) : '-', 700, y, 30, { fill: B_MUT }).svg}
+  ${T('anton', r.heroSurvival != null ? pctTxt(r.heroSurvival) : '-', PT_W - 64, y, 38, { anchor: 'end', fill: C_WHITE }).svg}`;
+    y += 66;
+    return s;
+  }).join('');
+  const hero = cutoutFile(sel.tour, featured.id);
+  const bg = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bGhost(pctTxt(featured.titleProb), PT_W + 40, 1090, 560)}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} · the path · seed ${featured.seed}`, 190)}
+  ${T('anton', featured.name.toUpperCase(), 60, 300, fitT('anton', featured.name.toUpperCase(), 84, hero ? 620 : PT_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(featured.titleProb), 60, 470, 190, { fill: B_VOLT }).svg}
+  ${T('black', 'FOR THE TITLE, SAYS THE SIMULATION', 64, 512, 22, { fill: C_WHITE, tracking: 2 }).svg}
+  ${proj ? T('black', 'PROJECTION, NOT THE OFFICIAL DRAW', 64, 556, 22, { fill: B_PINK, tracking: 2 }).svg : ''}
+  </svg>`;
+  const top = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  ${rows}
+  ${bLower({ left: pathVerdictText(featured), right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  const layers = [{ input: await bRaster(bg), left: 0, top: 0 }];
+  if (hero) {
+    const img = await bCutout(hero, 430);
+    layers.push({ input: img.buf, left: PT_W - 30 - img.w, top: 600 - img.h });
+  }
+  layers.push({ input: await bRaster(top), left: 0, top: 0 });
+  await renderOnTo(out, await bInkBuf(), layers);
+}
+
+function pathVerdictText(s) {
+  if (s.difficultyRank === 1) return 'HARDEST ROAD OF THE TOP 8';
+  if (s.difficultyRank === 8) return 'SOFTEST ROAD OF THE TOP 8';
+  const ord = { 2: '2ND', 3: '3RD', 4: '4TH', 5: '5TH', 6: '6TH', 7: '7TH' };
+  return `ROAD GRADE: ${ord[s.difficultyRank] || `${s.difficultyRank}TH`} HARDEST OF 8`;
+}
+
+async function igPathVerdictCard(sel, { out, tag = null }) {
+  const q = sel.quarter;
+  let y = 700;
+  const qRows = q.top.map((m) => {
+    const s = `${T('anton', m.name.toUpperCase(), 64, y, fitT('anton', m.name.toUpperCase(), 40, 640), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(m.prob), PT_W - 64, y, 44, { anchor: 'end', fill: B_VOLT }).svg}`;
+    y += 72;
+    return s;
+  }).join('');
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bGhost(pctTxt(q.total), PT_W + 40, 1090, 560)}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} ${sel.tour} · the verdict`, 190)}
+  ${bHeadline('THE VERDICT', 320, 140)}
+  ${T('black', `HARDEST ROAD: ${sel.hardest.name.toUpperCase()} (SEED ${sel.hardest.seed})`, 64, 420, fitT('black', `HARDEST ROAD: ${sel.hardest.name.toUpperCase()} (SEED ${sel.hardest.seed})`, 30, PT_W - 128, 1), { fill: C_WHITE, tracking: 1 }).svg}
+  ${T('black', `SOFTEST ROAD: ${sel.softest.name.toUpperCase()} (SEED ${sel.softest.seed})`, 64, 478, fitT('black', `SOFTEST ROAD: ${sel.softest.name.toUpperCase()} (SEED ${sel.softest.seed})`, 30, PT_W - 128, 1), { fill: B_MUT, tracking: 1 }).svg}
+  ${T('black', 'THE QUARTER OF DEATH', 64, 590, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', pctTxt(q.total), 60, 668, 92, { fill: B_VOLT }).svg}
+  ${T('black', 'OF THE TITLE, IN ONE QUARTER', PT_W - 380, 668, 24, { anchor: 'end', fill: C_WHITE, tracking: 2 }).svg}
+  ${qRows}
+  ${sel.status === 'projection' ? T('black', 'PROJECTION, NOT THE OFFICIAL DRAW', 64, 1180, 22, { fill: B_PINK, tracking: 2 }).svg : ''}
+  ${bLower({ left: 'THE PATH', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── UPSET RADAR ───────────────────────────────────────────────────────────
+async function igRadarCard(sel, { out, tag = null }) {
+  let y = 600;
+  const rows = sel.rows.map((r) => {
+    const fact = r.favRank ? `THE FAVOURITE IS RANKED NO. ${r.favRank}` : `${String(r.surface || '').toUpperCase()} COURT`;
+    const s = `
+  <rect x="64" y="${y - 52}" width="${PT_W - 128}" height="118" fill="${B_PANEL}"/>
+  ${T('anton', r.dogName.toUpperCase(), 88, y + 2, fitT('anton', r.dogName.toUpperCase(), 44, 620), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(r.dogChance), PT_W - 88, y + 2, 52, { anchor: 'end', fill: B_VOLT }).svg}
+  ${T('black', `MODEL GIVES ${last(r.dogName).toUpperCase()} ${pctTxt(r.dogChance)} AGAINST ${r.favName.toUpperCase()} · ${fact}`, 88, y + 44, fitT('black', `MODEL GIVES ${last(r.dogName).toUpperCase()} ${pctTxt(r.dogChance)} AGAINST ${r.favName.toUpperCase()} · ${fact}`, 20, PT_W - 176, 1), { fill: B_NAME, tracking: 1 }).svg}`;
+    y += 142;
+    return s;
+  }).join('');
+  const top = sel.rows[0];
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${top ? bGhost(pctTxt(top.dogChance), PT_W + 40, 1020, 620) : ''}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} · before the round`, 190)}
+  ${bHeadline('UPSET RADAR', 330, 150)}
+  ${T('bodyMed', 'where the favourite is most vulnerable today. a watch list, not a pick sheet.', 64, 392, fitT('bodyMed', 'where the favourite is most vulnerable today. a watch list, not a pick sheet.', 28, PT_W - 128), { fill: B_MUT }).svg}
+  ${rows}
+  ${bLower({ left: 'A WATCH LIST, NOT A PICK SHEET', right: ['GRADED TOMORROW', 'IN THE RECEIPTS'], leftSize: 36 })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── CROWD VS THE MODEL ────────────────────────────────────────────────────
+async function igCrowdCard(board, { out, tag = null, names = new Map() }) {
+  const rec = board.record;
+  let body;
+  if (board.empty) {
+    body = `
+  ${T('black', 'THE MODEL, SO FAR', 64, 560, 24, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', `${rec.correct.toLocaleString()} / ${rec.n.toLocaleString()}`, 60, 660, 84, { fill: C_WHITE }).svg}
+  ${T('anton', `${rec.acc}%`, 60, 830, 170, { fill: B_VOLT }).svg}
+  <rect x="64" y="900" width="${PT_W - 128}" height="220" fill="none" stroke="${B_MUT}" stroke-width="3" stroke-dasharray="14 10"/>
+  ${T('black', 'THE CROWD SIDE IS NOT RUNNING YET', PT_W / 2, 985, fitT('black', 'THE CROWD SIDE IS NOT RUNNING YET', 30, PT_W - 200, 2), { anchor: 'middle', fill: B_MUT, tracking: 2 }).svg}
+  ${T('bodyMed', 'no polls have been graded, so no crowd number exists to print', PT_W / 2, 1035, fitT('bodyMed', 'no polls have been graded, so no crowd number exists to print', 27, PT_W - 220), { anchor: 'middle', fill: B_MUT }).svg}
+  ${T('bodyMed', 'the daily poll runs in stories from the Australian Open, Jan 17', PT_W / 2, 1078, fitT('bodyMed', 'the daily poll runs in stories from the Australian Open, Jan 17', 27, PT_W - 220), { anchor: 'middle', fill: B_MUT }).svg}`;
+  } else {
+    const { crowd, model } = board.season;
+    const cAcc = crowd.n ? Math.round((crowd.correct / crowd.n) * 100) : 0;
+    const mAcc = model.n ? Math.round((model.correct / model.n) * 100) : 0;
+    let y = 760;
+    const weekRows = board.week.map((g) => {
+      const who = g.crowdCorrect ? 'CROWD' : (g.modelCorrect ? 'MODEL' : 'NEITHER');
+      const s = `${T('anton', `${(names.get(g.crowdPick) || g.crowdPick || 'TIE').toUpperCase()} VS ${g.modelPickName ? g.modelPickName.toUpperCase() : 'THE MODEL'}`, 64, y, fitT('anton', `${(names.get(g.crowdPick) || g.crowdPick || 'TIE').toUpperCase()} VS ${g.modelPickName ? g.modelPickName.toUpperCase() : 'THE MODEL'}`, 30, 700), { fill: C_WHITE }).svg}
+  ${T('black', who, PT_W - 64, y, 24, { anchor: 'end', fill: who === 'CROWD' ? B_PINK : B_VOLT, tracking: 2 }).svg}`;
+      y += 58;
+      return s;
+    }).join('');
+    body = `
+  ${T('black', 'ON THE MATCHES YOU VOTED ON', 64, 520, 24, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('black', 'CROWD', 64, 590, 24, { fill: B_PINK, tracking: 3 }).svg}
+  ${T('anton', `${cAcc}%`, 60, 720, 150, { fill: B_PINK }).svg}
+  ${T('black', `${crowd.correct} OF ${crowd.n}`, 64, 770, 24, { fill: C_WHITE, tracking: 2 }).svg}
+  ${T('black', 'MODEL', PT_W - 64, 590, 24, { anchor: 'end', fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', `${mAcc}%`, PT_W - 60, 720, 150, { anchor: 'end', fill: B_VOLT }).svg}
+  ${T('black', `${model.correct} OF ${model.n}`, PT_W - 64, 770, 24, { anchor: 'end', fill: C_WHITE, tracking: 2 }).svg}
+  ${weekRows}
+  ${bRecordRow(rec, null, 1010)}`;
+  }
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bTop({ chip: 'Crowd vs The Model', chipKind: 'ghost' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow('the game · season scoreboard', 190)}
+  ${bHeadline('CROWD VS', 320, 138)}
+  ${bHeadline('THE MODEL', 448, 138)}
+  ${body}
+  ${bLower({ left: 'YOUR CALL COUNTS TOO', right: ['THE POLL IS IN STORIES'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── TITLE RACE ────────────────────────────────────────────────────────────
+async function igTitleRaceCard(sel, { out, tag = null }) {
+  let y = 600;
+  const rows = sel.top5.map((p) => {
+    let tagSvg = '';
+    // Row tags use the displayed-endpoint difference, the same rule
+    // oddsMovement filters on: a row that reads 15% -> 16% moved one
+    // displayed point even when the unrounded delta rounds to zero.
+    const dispDelta = p.prevProb != null ? Math.round(p.prob * 100) - Math.round(p.prevProb * 100) : null;
+    if (p.entrant) tagSvg = T('black', 'INTO THE TABLE', PT_W - 64, y, 22, { anchor: 'end', fill: B_VOLT, tracking: 2 }).svg;
+    else if (dispDelta != null && dispDelta !== 0) tagSvg = bDelta(PT_W - 64, y - 30, dispDelta);
+    else tagSvg = T('black', 'LEVEL', PT_W - 64, y, 22, { anchor: 'end', fill: B_MUT, tracking: 2 }).svg;
+    const s = `
+  ${T('anton', p.name.toUpperCase(), 64, y, fitT('anton', p.name.toUpperCase(), 44, 560), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(p.prob), 700, y, 52, { anchor: 'end', fill: B_VOLT }).svg}
+  ${tagSvg}`;
+    y += 96;
+    return s;
+  }).join('');
+  const r = sel.risers[0], f = sel.fallers[0];
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bGhost(pctTxt(sel.favorite.prob), PT_W + 40, 1020, 600)}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} ${sel.tour} · episode ${sel.episode}${sel.status === 'projection' ? ' · projection' : ''}`, 190)}
+  ${bHeadline('THE TITLE RACE', 330, 140)}
+  ${T('bodyMed', 'the top five, repriced by the simulation every snapshot', 64, 392, fitT('bodyMed', 'the top five, repriced by the simulation every snapshot', 28, PT_W - 128), { fill: B_MUT }).svg}
+  ${rows}
+  ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 64, 1120, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, PT_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
+  ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 64, 1162, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, PT_W - 128, 2), { fill: B_RED, tracking: 2 }).svg : ''}
+  ${bLower({ left: `EP. ${sel.episode} · ${fmtDate(sel.toDate).toUpperCase()}`, right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── THE NO CALL ───────────────────────────────────────────────────────────
+async function igNoCallCard(sel, { out, tag = null }) {
+  let y = 620;
+  const rows = sel.rows.map((r) => {
+    const s = `
+  ${T('anton', `${r.name1.toUpperCase()} VS ${r.name2.toUpperCase()}`, 64, y, fitT('anton', `${r.name1.toUpperCase()} VS ${r.name2.toUpperCase()}`, 40, PT_W - 128), { fill: C_WHITE }).svg}
+  ${T('black', `LEAN: ${r.leanName.toUpperCase()} ${pctTxt(r.leanProb)} · BAR: ${pctTxt(r.bar)} · SHORT BY ${r.gapPts} PT${r.gapPts === 1 ? '' : 'S'}`, 64, y + 42, fitT('black', `LEAN: ${r.leanName.toUpperCase()} ${pctTxt(r.leanProb)} · BAR: ${pctTxt(r.bar)} · SHORT BY ${r.gapPts} PT${r.gapPts === 1 ? '' : 'S'}`, 23, PT_W - 128, 1), { fill: B_VOLT, tracking: 1 }).svg}`;
+    y += 108;
+    return s;
+  }).join('');
+  const named = sel.kind === 'named' && sel.rows[0]
+    ? Math.min(sel.rows[0].leanRank ?? 999, sel.rows[0].oppRank ?? 999) : null;
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bGhost(pctTxt(sel.best.leanProb), PT_W + 40, 1020, 620)}
+  ${bTop({ chip: 'The No Call', chipKind: 'ghost' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} · ${fmtDate(sel.day)}`, 174)}
+  ${bHeadline('WE PASS', 342, 170)}
+  ${T('bodyMed', sel.kind === 'full'
+    ? `every match on the card sat under its bar. the lean, the bar, and the gap, in the open.`
+    : `one match was worth naming. the lean, the bar, and the gap, in the open.`, 64, 392, fitT('bodyMed', 'every match on the card sat under its bar. the lean, the bar, and the gap, in the open.', 28, PT_W - 128), { fill: B_MUT }).svg}
+  ${named != null && named < 999 ? T('black', `NAMED MATCH: A TOP ${named <= 8 ? '8 SEED' : '20'} PLAYER IS IN IT (RANK NO. ${named})`, 64, 540, fitT('black', `NAMED MATCH: RANK NO. ${named} IS IN IT`, 23, PT_W - 128, 2), { fill: B_PINK, tracking: 2 }).svg : ''}
+  ${rows}
+  ${bLower({ left: 'A PASS IS A POSITION', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── WHAT THE MODEL LEARNED ────────────────────────────────────────────────
+async function igWmlCard(ep, kind, { out, note = null, tag = null }) {
+  const head = `
+  ${bTop({ chip: 'What The Model Learned', chipKind: 'ghost' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${ep.event} · ${fmtDate(ep.date)}`, 190)}`;
+  let base;
+  if (kind === 'call') {
+    let y = 640;
+    const compRows = ep.components.map((c) => {
+      const s = `${T('black', c.label, 64, y, 25, { fill: B_MUT, tracking: 3 }).svg}
+  ${T('anton', c.prob != null ? pctTxt(c.prob) : 'NOT IN THE MODEL THAT DAY', PT_W - 64, y, c.prob != null ? 44 : 26, { anchor: 'end', fill: c.prob != null ? C_WHITE : B_PINK }).svg}`;
+      y += 66;
+      return s;
+    }).join('');
+    base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bGhost(pctTxt(ep.pickProb), PT_W + 40, 1020, 600)}
+  ${head}
+  ${bHeadline('THE CALL', 320, 140)}
+  ${T('anton', ep.pickName.toUpperCase(), 60, 440, fitT('anton', ep.pickName.toUpperCase(), 72, PT_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(ep.pickProb), 60, 580, 130, { fill: B_VOLT }).svg}
+  ${compRows}
+  ${ep.dissent.map((d) => T('black', `THE ${d.label} SAID ${d.oppName.toUpperCase()} ${pctTxt(d.oppProb)}`, 64, y + 10, fitT('black', `THE ${d.label} SAID ${d.oppName.toUpperCase()} ${pctTxt(d.oppProb)}`, 24, PT_W - 128, 1), { fill: B_PINK, tracking: 1 }).svg).join('')}
+  ${ep.predScore ? T('black', `PREDICTED SCORELINE: ${ep.pickName.toUpperCase()} ${ep.predScore.replace(/–/g, '-')}`, 64, 1150, fitT('black', `PREDICTED SCORELINE: ${ep.pickName.toUpperCase()} ${ep.predScore.replace(/–/g, '-')}`, 24, PT_W - 128, 1), { fill: C_WHITE, tracking: 1 }).svg : ''}
+  ${bLower({ left: 'THE CALL', right: ['CARD 1 OF 3'] })}
+  </svg>`;
+  } else if (kind === 'happened') {
+    const winnerFile = cutoutFile(ep.tour, ep.winner);
+    const pickFile = cutoutFile(ep.tour, ep.pickId);
+    const comps = [];
+    if (pickFile) { const img = await bCutout(pickFile, 380, { dim: true }); comps.push({ input: img.buf, left: 40, top: 1210 - img.h }); }
+    if (winnerFile) { const img = await bCutout(winnerFile, 460); comps.push({ input: img.buf, left: PT_W - 20 - img.w, top: 1210 - img.h }); }
+    const sets = ep.score.split(/\s+/).filter(Boolean);
+    const bug = sets.map((s, i) => `<rect x="${64 + i * 118}" y="470" width="104" height="86" fill="${B_PANEL}"/>${T('anton', s, 64 + i * 118 + 52, 532, fitT('anton', s, 40, 92), { anchor: 'middle', fill: C_WHITE }).svg}`).join('');
+    base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${head}
+  ${bHeadline('WHAT HAPPENED', 320, 130)}
+  ${T('anton', `${ep.winnerName.toUpperCase()} DEF. ${ep.pickName.toUpperCase()}`, 60, 420, fitT('anton', `${ep.winnerName.toUpperCase()} DEF. ${ep.pickName.toUpperCase()}`, 54, PT_W - 128), { fill: C_WHITE }).svg}
+  ${bug}
+  ${bPara(64, 600, 300, 56, B_VOLT, 8)}${T('black', 'ADVANCES', 84, 640, 30, { fill: B_INK, tracking: 3 }).svg}
+  ${ep.predScore ? T('black', `WE SAID ${ep.predScore.replace(/–/g, '-')}. IT WENT ${ep.setsWon.winner}-${ep.setsWon.pick} THE OTHER WAY.`, 64, 716, fitT('black', `WE SAID ${ep.predScore.replace(/–/g, '-')}. IT WENT ${ep.setsWon.winner}-${ep.setsWon.pick} THE OTHER WAY.`, 26, PT_W - 128, 1), { fill: C_WHITE, tracking: 1 }).svg : ''}
+  ${ep.marketMissed ? T('black', 'THE MARKET MISSED IT TOO', 64, 760, 24, { fill: B_MUT, tracking: 2 }).svg : ''}
+  ${bLower({ left: 'WHAT HAPPENED', right: ['CARD 2 OF 3'] })}
+  </svg>`;
+    await renderOnTo(out, await bInkBuf(), [{ input: await bRaster(base), left: 0, top: 0 }, ...comps]);
+    return;
+  } else {
+    const slot = (title, textLines, y, size = 30) => `
+  ${T('black', title, 64, y, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${textLines.map((ln, i) => T('body', ln, 64, y + 44 + i * (size + 10), size, { fill: C_WHITE }).svg).join('')}`;
+    // Flow layout: positions are computed from the wrapped line counts,
+    // and the body size steps down until the whole lesson fits above
+    // the footer. If it still does not fit, the build fails rather
+    // than printing overlapping text.
+    const buildLesson = (size) => {
+      const sigLines = wrapT('body', note.signalFailed, size, PT_W - 128);
+      const featLines = [
+        ...wrapT('body', note.featureCheck, size, PT_W - 128),
+        ...ep.srLines.map((l) => l.toLowerCase()),
+        ep.chartingLine.toLowerCase(),
+      ];
+      const reasonLines = wrapT('body', note.reason, size, PT_W - 128);
+      const slotEnd = (lines, y) => y + 44 + lines.length * (size + 10);
+      const ySig = 492;
+      const yFeat = slotEnd(sigLines, ySig) + 22;
+      const yVerdict = slotEnd(featLines, yFeat) + 22;
+      const yWord = yVerdict + 104;
+      const yReason = yWord + 48;
+      const yBase = yReason + (reasonLines.length - 1) * (size + 10) + 42;
+      return { sigLines, featLines, reasonLines, ySig, yFeat, yVerdict, yWord, yReason, yBase, size };
+    };
+    let L = null;
+    for (const size of [28, 26, 25, 24]) {
+      const cand = buildLesson(size);
+      if (cand.yBase <= 1220) { L = cand; break; }
+    }
+    if (!L) throw new Error('igWmlCard lesson: the analyst note is too long for the card; shorten the note rather than printing overlapping text');
+    const verdictWord = note.verdict === 'change' ? 'CHANGE' : 'NO CHANGE';
+    base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${head}
+  ${bHeadline('THE LESSON', 320, 140)}
+  ${slot('THE SIGNAL THAT FAILED', L.sigLines, L.ySig, L.size)}
+  ${slot('THE FEATURE CHECK', L.featLines, L.yFeat, L.size)}
+  ${T('black', 'THE VERDICT', 64, L.yVerdict, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', verdictWord, 60, L.yWord, fitT('anton', verdictWord, 100, 560), { fill: note.verdict === 'change' ? B_PINK : B_VOLT }).svg}
+  ${L.reasonLines.map((ln, i) => T('body', ln, 64, L.yReason + i * (L.size + 10), L.size, { fill: C_WHITE }).svg).join('')}
+  ${ep.baseRate ? T('black', `${ep.tour.toUpperCase()} RECORD: ${ep.baseRate.n.toLocaleString()} GRADED MATCHES, LOG LOSS ${ep.baseRate.model}`, 64, L.yBase, fitT('black', `${ep.tour.toUpperCase()} RECORD: ${ep.baseRate.n.toLocaleString()} GRADED MATCHES, LOG LOSS ${ep.baseRate.model}`, 22, PT_W - 128, 1), { fill: B_MUT, tracking: 1 }).svg : ''}
+  ${bLower({ left: 'THE LESSON', right: ['CARD 3 OF 3'] })}
+  </svg>`;
+  }
+  await renderTo(out, base);
+}
+
+// ── KNOCKOUT STORIES (1080x1920) ──────────────────────────────────────────
+// Story canvas chrome: bTop and bRecordRow are width-based and carry
+// over (PT_W === ST_W); the lower third and the ink buffer need the
+// story height, so they get story twins here.
+const bStoryRaster = async (svg) => sharp(Buffer.from(svg), { density: 144 }).resize(ST_W, ST_H).png().toBuffer();
+const bStoryInkBuf = () => sharp({ create: { width: ST_W, height: ST_H, channels: 3, background: B_INK } }).png().toBuffer();
+function bStoryLower({ fill = B_VOLT, left, right = [] } = {}) {
+  const y0 = ST_H - 124;
+  const bases = right.length > 1 ? [ST_H - 68, ST_H - 36] : [ST_H - 52];
+  const rightSvg = right.slice(0, 2).map((line, i) =>
+    T('black', line, ST_W - 64, bases[i], 21, { anchor: 'end', fill: B_INK, tracking: 2 }).svg).join('');
+  const rightW = Math.max(0, ...right.map((line) => measureT('black', line, 21, 2)));
+  return `
+  <rect x="0" y="${y0}" width="${ST_W}" height="124" fill="${fill}"/>
+  ${T('anton', left, 64, ST_H - 44, fitT('anton', left, 42, ST_W - 128 - rightW - 24), { fill: B_INK }).svg}
+  ${rightSvg}`;
+}
+const verdictTag = (v, x, y) => v.correct
+  ? `${bPara(x, y, 216, 50, B_VOLT, 7)}${T('black', 'CALLED IT', x + 108, y + 35, 24, { anchor: 'middle', fill: B_INK, tracking: 2 }).svg}`
+  : `${bPara(x, y, 216, 50, B_RED, 7)}${T('black', 'WE MISSED', x + 108, y + 35, 24, { anchor: 'middle', fill: '#ffffff', tracking: 2 }).svg}`;
+
+async function igKnockoutCover(sel, { out, tag = null }) {
+  let y = 700;
+  const rows = sel.eligible.map((v) => {
+    const s = `
+  ${T('anton', `${v.winnerName.toUpperCase()} DEF. ${v.loserName.toUpperCase()}`, 64, y, fitT('anton', `${v.winnerName.toUpperCase()} DEF. ${v.loserName.toUpperCase()}`, 38, 640), { fill: C_WHITE }).svg}
+  ${T('black', v.score.toUpperCase(), 64, y + 38, 22, { fill: B_MUT, tracking: 2 }).svg}
+  ${verdictTag(v, ST_W - 64 - 216, y - 38)}
+  ${T('black', `SAID ${v.favName.toUpperCase()} ${pctTxt(v.favProb)}`, ST_W - 64, y + 38, 20, { anchor: 'end', fill: B_MUT, tracking: 1 }).svg}`;
+    y += 120;
+    return s;
+  }).join('');
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bGhost(`${sel.dayRecord.correct} OF ${sel.dayRecord.n}`, ST_W + 40, 1560, 620)}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`yesterday at ${sel.event}`, 200)}
+  ${T('anton', 'YESTERDAY', 60, 420, fitT('anton', 'YESTERDAY', 170, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `AT ${sel.event.toUpperCase()}`, 60, 560, fitT('anton', `AT ${sel.event.toUpperCase()}`, 120, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('anton', `${sel.dayRecord.correct} OF ${sel.dayRecord.n}`, 60, 680, 110, { fill: C_WHITE }).svg}
+  ${rows}
+  ${bStoryLower({ left: 'THE RECEIPTS', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+async function igKnockoutStory(v, { out }) {
+  const winnerFile = cutoutFile(v.tour, v.winner);
+  const loserFile = cutoutFile(v.tour, v.loserId);
+  const comps = [];
+  if (loserFile) { const img = await bCutout(loserFile, 560, { dim: true }); comps.push({ input: img.buf, left: 30, top: 1330 - img.h }); }
+  if (winnerFile) { const img = await bCutout(winnerFile, 760); comps.push({ input: img.buf, left: ST_W - 10 - img.w, top: 1330 - img.h }); }
+  const sets = v.score.split(/\s+/).filter(Boolean);
+  const bug = sets.map((s, i) => `<rect x="${64 + i * 118}" y="700" width="104" height="86" fill="${B_PANEL}"/>${T('anton', s, 64 + i * 118 + 52, 762, fitT('anton', s, 40, 92), { anchor: 'middle', fill: C_WHITE }).svg}`).join('');
+  const stamp = v.correct ? `CALLED IT · SAID ${last(v.favName).toUpperCase()} ${pctTxt(v.favProb)}` : `WE MISSED · SAID ${last(v.favName).toUpperCase()} ${pctTxt(v.favProb)}`;
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bTop({ chip: v.event, chipKind: 'volt' })}
+  ${bEyebrow(`yesterday at ${v.event}`, 200)}
+  ${T('anton', v.winnerName.toUpperCase(), 60, 400, fitT('anton', v.winnerName.toUpperCase(), 96, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `DEF. ${v.loserName.toUpperCase()}`, 60, 500, fitT('anton', `DEF. ${v.loserName.toUpperCase()}`, 56, ST_W - 128), { fill: B_MUT }).svg}
+  ${bug}
+  </svg>`;
+  const top = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  ${bPara(64, 830, 260, 58, B_VOLT, 8)}${T('black', 'ADVANCES', 90, 870, 32, { fill: B_INK, tracking: 3 }).svg}
+  ${bPara(ST_W - 64 - 190, 830, 190, 58, B_PANEL, 8)}${T('black', 'OUT', ST_W - 64 - 95, 870, 32, { anchor: 'middle', fill: B_NAME, tracking: 3 }).svg}
+  <g transform="rotate(-6 540 1500)"><rect x="140" y="1452" width="800" height="96" fill="${v.correct ? B_VOLT : B_RED}"/>${T('anton', stamp, 540, 1518, fitT('anton', stamp, 44, 760), { anchor: 'middle', fill: v.correct ? B_INK : '#ffffff' }).svg}</g>
+  ${bStoryLower({ left: 'THE RECEIPTS', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderOnTo(out, await bStoryInkBuf(), [
+    { input: await bStoryRaster(base), left: 0, top: 0 },
+    ...comps,
+    { input: await bStoryRaster(top), left: 0, top: 0 },
+  ]);
+}
+
+async function igKnockoutRecordStory(sel, { out }) {
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bGhost(`${sel.running.acc}%`, ST_W + 40, 1500, 700)}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bEyebrow('the running record', 200)}
+  ${T('anton', 'THE RECORD', 60, 430, fitT('anton', 'THE RECORD', 160, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', 'SO FAR', 60, 580, 160, { fill: B_VOLT }).svg}
+  ${bRecordRow(sel.running, null, 760)}
+  ${T('bodyMed', `yesterday: ${sel.dayRecord.correct} of ${sel.dayRecord.n} calls landed`, 64, 1060, fitT('bodyMed', `yesterday: ${sel.dayRecord.correct} of ${sel.dayRecord.n} calls landed`, 32, ST_W - 128), { fill: B_MUT }).svg}
+  ${T('black', 'FULL LEDGER: SMASH-REACT.VERCEL.APP/TRACK-RECORD', 64, 1180, fitT('black', 'FULL LEDGER: SMASH-REACT.VERCEL.APP/TRACK-RECORD', 24, ST_W - 128, 2), { fill: C_WHITE, tracking: 2 }).svg}
+  ${bStoryLower({ left: 'SAVE THE RECEIPTS', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+async function igKnockoutPollStory(poll, { out }) {
+  const zone = (x, name) => `
+  <rect x="${x}" y="1180" width="440" height="300" fill="none" stroke="${B_VOLT}" stroke-width="4" stroke-dasharray="18 12"/>
+  ${T('anton', last(name).toUpperCase(), x + 220, 1260, fitT('anton', last(name).toUpperCase(), 44, 400), { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('black', 'POLL STICKER GOES HERE', x + 220, 1420, 20, { anchor: 'middle', fill: B_MUT, tracking: 2 }).svg}`;
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bTop({ chip: 'Crowd vs The Model', chipKind: 'ghost' })}
+  ${bEyebrow('the daily poll', 200)}
+  ${T('anton', 'WHO TAKES', 60, 430, fitT('anton', 'WHO TAKES', 160, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', 'THE NEXT ONE?', 60, 580, fitT('anton', 'THE NEXT ONE?', 160, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('anton', `${poll.name1.toUpperCase()} VS ${poll.name2.toUpperCase()}`, 60, 760, fitT('anton', `${poll.name1.toUpperCase()} VS ${poll.name2.toUpperCase()}`, 62, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('black', poll.line.toUpperCase(), 64, 850, fitT('black', poll.line.toUpperCase(), 26, ST_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg}
+  ${poll.form ? T('black', poll.form.toUpperCase(), 64, 900, fitT('black', poll.form.toUpperCase(), 24, ST_W - 128, 2), { fill: B_MUT, tracking: 2 }).svg : ''}
+  ${zone(64, poll.name1)}
+  ${zone(ST_W - 64 - 440, poll.name2)}
+  ${bStoryLower({ left: 'YOUR CALL COUNTS TOO', right: ['GRADED TOMORROW'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// ── REELS ─────────────────────────────────────────────────────────────────
+// Frame sequences in the buildMotionAssets pattern: SVG frames shaped
+// with fontkit, rasterized with sharp, stitched with ffmpeg, verified
+// with ffprobe (dimensions, codec, pix_fmt, duration, no audio stream).
+const { spawnSync } = require('child_process');
+
+async function stitchReel(framesDir, out, fps = 24) {
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const res = spawnSync('ffmpeg', ['-y', '-framerate', String(fps), '-i', path.join(framesDir, 'f%04d.png'),
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(`ffmpeg failed for ${out}: ${String(res.stderr || '').slice(-400)}`);
+  const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=width,height,codec_name,pix_fmt,duration', '-of', 'json', out], { encoding: 'utf8' });
+  const info = JSON.parse(probe.stdout || '{}').streams?.[0] || {};
+  const audio = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv', out], { encoding: 'utf8' });
+  return { ...info, hasAudio: /index/.test(audio.stdout || '') };
+}
+
+async function writeFrames(framesDir, count, drawFrame) {
+  fs.mkdirSync(framesDir, { recursive: true });
+  for (let i = 0; i < count; i++) {
+    const buf = await drawFrame(i);
+    await sharp(buf).png({ compressionLevel: 6 }).toFile(path.join(framesDir, `f${String(i).padStart(4, '0')}.png`));
+  }
+}
+
+const reelSvgWrap = (inner) => `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg"><rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>${inner}</svg>`;
+
+// Title Race reel (spec section 4): title card, the final top 5 racing
+// across every snapshot (interpolation between snapshots is display
+// only; the first and last frames hold exact snapshot values), then a
+// held end panel with exact values and the other tour as a text line.
+async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
+  const FPS = 24, TOTAL = FPS * 20, B1 = FPS * 3, B2 = FPS * 16;
+  const snaps = sel.snapshots;
+  const names = sel.top5.map((p) => p.name);
+  const maxProb = Math.max(...snaps.flatMap((s) => names.map((n) => s.odds?.[n] || 0)), 0.01);
+  const biggestStep = (() => {
+    let best = null;
+    for (let i = 1; i < snaps.length; i++) {
+      for (const n of names) {
+        const a = snaps[i - 1].odds?.[n], b = snaps[i].odds?.[n];
+        if (a != null && b != null && (!best || Math.abs(b - a) > Math.abs(best.delta))) best = { i, name: n, delta: b - a };
+      }
+    }
+    return best;
+  })();
+  const barFrame = (pos) => {
+    const i0 = Math.min(snaps.length - 1, Math.floor(pos));
+    const i1 = Math.min(snaps.length - 1, i0 + 1);
+    const frac = pos - i0;
+    const vals = names.map((n) => {
+      const a = snaps[i0].odds?.[n], b = snaps[i1].odds?.[n];
+      if (a == null && b == null) return { name: n, v: null };
+      if (a == null) return { name: n, v: frac > 0 ? b : null };
+      if (b == null) return { name: n, v: a };
+      return { name: n, v: a + (b - a) * frac };
+    }).filter((r) => r.v != null).sort((x, y) => y.v - x.v);
+    let y = 620;
+    const bars = vals.map((r, rank) => {
+      const w = Math.max(30, (r.v / maxProb) * (ST_W - 320));
+      const s = `
+  <rect x="64" y="${y}" width="${w}" height="92" fill="${rank === 0 ? B_VOLT : B_PANEL}"/>
+  ${T('anton', r.name.toUpperCase(), 88, y + 60, fitT('anton', r.name.toUpperCase(), 40, 560), { fill: rank === 0 ? B_INK : C_WHITE }).svg}
+  ${T('anton', pctTxt(r.v), ST_W - 64, y + 62, 46, { anchor: 'end', fill: C_WHITE }).svg}`;
+      y += 128;
+      return s;
+    }).join('');
+    const dateLabel = fmtDate(snaps[Math.round(pos)].date).toUpperCase();
+    const callout = biggestStep && Math.round(pos) === biggestStep.i
+      ? T('black', `BIGGEST MOVE: ${biggestStep.name.toUpperCase()} ${biggestStep.delta > 0 ? '+' : '-'}${Math.abs(Math.round(biggestStep.delta * 100))} PTS`, 64, 420, fitT('black', `BIGGEST MOVE: ${biggestStep.name.toUpperCase()} ${biggestStep.delta > 0 ? '+' : '-'}${Math.abs(Math.round(biggestStep.delta * 100))} PTS`, 26, ST_W - 128, 2), { fill: B_PINK, tracking: 2 }).svg : '';
+    return reelSvgWrap(`
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${T('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}`, 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', dateLabel, 60, 330, 84, { fill: C_WHITE }).svg}
+  ${callout}
+  ${bars}
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  };
+  const endPanel = () => {
+    let y = 640;
+    const rows = sel.top5.map((p) => {
+      const s = `${T('anton', p.name.toUpperCase(), 64, y, fitT('anton', p.name.toUpperCase(), 44, 600), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(p.prob), ST_W - 64, y, 52, { anchor: 'end', fill: B_VOLT }).svg}`;
+      y += 92;
+      return s;
+    }).join('');
+    const r = sel.risers[0], f = sel.fallers[0];
+    const other = otherSel ? `${otherSel.tour.toUpperCase()}: ${otherSel.top5.slice(0, 2).map((p) => `${p.name.toUpperCase()} ${pctTxt(p.prob)}`).join(' · ')}` : '';
+    return reelSvgWrap(`
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${T('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 200, fitT('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 26, ST_W - 128, 3), { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', 'THE TABLE NOW', 60, 360, fitT('anton', 'THE TABLE NOW', 110, ST_W - 128), { fill: C_WHITE }).svg}
+  ${rows}
+  ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 64, 1180, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, ST_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
+  ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 64, 1224, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, ST_W - 128, 2), { fill: B_RED, tracking: 2 }).svg : ''}
+  ${other ? T('black', other, 64, 1300, fitT('black', other, 24, ST_W - 128, 2), { fill: B_MUT, tracking: 2 }).svg : ''}
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  };
+  const titleCard = () => reelSvgWrap(`
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${T('anton', 'THE TITLE', 60, 700, fitT('anton', 'THE TITLE', 190, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', 'RACE', 60, 880, 190, { fill: B_VOLT }).svg}
+  ${T('black', `${sel.event.toUpperCase()} ${sel.tour.toUpperCase()} · EPISODE ${sel.episode}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 980, fitT('black', `${sel.event.toUpperCase()} ${sel.tour.toUpperCase()} · EPISODE ${sel.episode}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 27, ST_W - 128, 3), { fill: C_WHITE, tracking: 3 }).svg}
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  await writeFrames(framesDir, TOTAL, async (i) => {
+    if (i < B1) return bStoryRaster(titleCard());
+    if (i < B2) {
+      const pos = ((i - B1) / (B2 - B1)) * (snaps.length - 1);
+      return bStoryRaster(barFrame(pos));
+    }
+    return bStoryRaster(endPanel());
+  });
+  return stitchReel(framesDir, out, FPS);
+}
+
+// Knockout reel (spec section 9): cut from the same selection as the
+// stories. Title beat, one beat per featured result (winner enters,
+// loser dims, score bug slides up, verdict stamp pops), held end beat.
+async function igKnockoutReel(sel, { out, framesDir }) {
+  const FPS = 24, TITLE = FPS * 3, PER = FPS * 4, END = FPS * 3;
+  const total = TITLE + PER * sel.featured.length + END;
+  const assets = new Map();
+  for (const v of sel.featured) {
+    const wf = cutoutFile(v.tour, v.winner), lf = cutoutFile(v.tour, v.loserId);
+    assets.set(v.id, {
+      winner: wf ? await bCutout(wf, 760) : null,
+      loser: lf ? await bCutout(lf, 560, { dim: true }) : null,
+    });
+  }
+  const beatFrame = (v, t) => {
+    const a = assets.get(v.id);
+    const slide = Math.min(1, t / 0.8);
+    const bugT = Math.max(0, Math.min(1, (t - 1.2) / 0.6));
+    const stampT = t >= 2.5 ? 1 : 0;
+    const sets = v.score.split(/\s+/).filter(Boolean);
+    const bug = sets.map((s, i) => `<rect x="${64 + i * 118}" y="${700 + (1 - bugT) * 60}" width="104" height="86" fill="${B_PANEL}" opacity="${bugT}"/>${T('anton', s, 64 + i * 118 + 52, 762 + (1 - bugT) * 60, fitT('anton', s, 40, 92), { anchor: 'middle', fill: C_WHITE, opacity: bugT }).svg}`).join('');
+    const stamp = v.correct ? `CALLED IT · SAID ${last(v.favName).toUpperCase()} ${pctTxt(v.favProb)}` : `WE MISSED · SAID ${last(v.favName).toUpperCase()} ${pctTxt(v.favProb)}`;
+    const svg = reelSvgWrap(`
+  ${bTop({ chip: v.event, chipKind: 'volt' })}
+  ${T('black', `YESTERDAY AT ${v.event.toUpperCase()}`, 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', v.winnerName.toUpperCase(), 60, 400, fitT('anton', v.winnerName.toUpperCase(), 96, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `DEF. ${v.loserName.toUpperCase()}`, 60, 500, fitT('anton', `DEF. ${v.loserName.toUpperCase()}`, 56, ST_W - 128), { fill: B_MUT }).svg}
+  ${bug}
+  ${stampT ? `<g transform="rotate(-6 540 1500)"><rect x="140" y="1452" width="800" height="96" fill="${v.correct ? B_VOLT : B_RED}"/>${T('anton', stamp, 540, 1518, fitT('anton', stamp, 44, 760), { anchor: 'middle', fill: v.correct ? B_INK : '#ffffff' }).svg}</g>` : ''}
+  ${bStoryLower({ left: 'THE RECEIPTS', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+    return { svg, a, slide };
+  };
+  const titleFrame = () => reelSvgWrap(`
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${T('anton', 'YESTERDAY', 60, 700, fitT('anton', 'YESTERDAY', 170, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `AT ${sel.event.toUpperCase()}`, 60, 850, fitT('anton', `AT ${sel.event.toUpperCase()}`, 110, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('anton', `${sel.dayRecord.correct} OF ${sel.dayRecord.n} CALLS LANDED`, 60, 980, fitT('anton', `${sel.dayRecord.correct} OF ${sel.dayRecord.n} CALLS LANDED`, 44, ST_W - 128), { fill: C_WHITE }).svg}
+  ${bStoryLower({ left: 'THE RECEIPTS', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  const endFrame = () => reelSvgWrap(`
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${T('black', 'THE RUNNING RECORD', 64, 700, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', `${sel.running.correct.toLocaleString()} / ${sel.running.n.toLocaleString()}`, 60, 830, fitT('anton', `${sel.running.correct.toLocaleString()} / ${sel.running.n.toLocaleString()}`, 110, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `${sel.running.acc}%`, 60, 1010, 170, { fill: B_VOLT }).svg}
+  ${T('bodyMed', `yesterday: ${sel.dayRecord.correct} of ${sel.dayRecord.n}`, 64, 1120, 32, { fill: B_MUT }).svg}
+  ${bStoryLower({ left: 'SAVE THE RECEIPTS', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  await writeFrames(framesDir, total, async (i) => {
+    if (i < TITLE) return bStoryRaster(titleFrame());
+    const bi = Math.floor((i - TITLE) / PER);
+    if (bi < sel.featured.length) {
+      const v = sel.featured[bi];
+      const t = ((i - TITLE) % PER) / FPS;
+      const { svg, a, slide } = beatFrame(v, t);
+      const comps = [{ input: await bStoryRaster(svg), left: 0, top: 0 }];
+      const layers = [];
+      if (a.loser) layers.push({ input: a.loser.buf, left: Math.round(30 - (1 - slide) * 60), top: 1330 - a.loser.h });
+      if (a.winner) layers.push({ input: a.winner.buf, left: Math.round(ST_W - 10 - a.winner.w + (1 - slide) * 80), top: 1330 - a.winner.h });
+      return sharp(await bStoryInkBuf()).composite([...layers, ...comps]).png().toBuffer();
+    }
+    return bStoryRaster(endFrame());
+  });
+  return stitchReel(framesDir, out, FPS);
+}
+
 module.exports = {
   igCallsCover, igMatchCard, igReceiptsCover, igReceiptCard, igRecordCloser,
   igScoreboardCard, igOddsMovementCard,
+  igRisersCard, igRisersGapsCard, igPathCard, igPathVerdictCard, igRadarCard,
+  igCrowdCard, igTitleRaceCard, igNoCallCard, igWmlCard,
+  igKnockoutCover, igKnockoutStory, igKnockoutRecordStory, igKnockoutPollStory,
+  igTitleRaceReel, igKnockoutReel,
   pickCorrect, pickFav, pickProbP1, pickFavProb, isUpsetPick,
   marketDisagrees, marketProbOfOurPick, paletteFor,
   fmtDate, last, pctTxt, SITE, PT_W, PT_H, SQ, ST_W, ST_H,
