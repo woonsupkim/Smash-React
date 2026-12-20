@@ -1,0 +1,54 @@
+/* The Record strip - Broadcast identity (Concept B): volt ground, dark
+   ink, Anton. One line on desktop; the record and the ledger link only
+   on small screens, per the mobile mockup. */
+.record-strip {
+  background: #c8f542;
+  color: #070a12;
+  font-family: 'Anton', 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 5;
+}
+.record-strip-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 24px 8px;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.record-strip .rs-label { opacity: 0.62; }
+.record-strip .rs-note { opacity: 0.62; }
+.record-strip .rs-updated { opacity: 0.62; }
+.record-strip .rs-go {
+  margin-left: auto;
+  color: #070a12;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  flex-shrink: 0;
+}
+.record-strip .rs-go:hover { text-decoration-thickness: 2px; }
+
+.record-strip .rs-short { display: none; }
+
+@media (max-width: 900px) {
+  .record-strip .rs-board,
+  .record-strip .rs-note { display: none; }
+}
+@media (max-width: 560px) {
+  .record-strip-inner {
+    gap: 10px;
+    padding: 8px 14px 7px;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+  }
+  .record-strip .rs-updated { display: none; }
+  /* The mobile mockup's condensed line: record and percentage, no label. */
+  .record-strip .rs-label { display: none; }
+  .record-strip .rs-full { display: none; }
+  .record-strip .rs-short { display: inline; }
+}
