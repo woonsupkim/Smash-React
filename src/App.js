@@ -6,6 +6,7 @@ import useCanonical from './utils/useCanonical';
 import Home from './pages/Home';
 import SiteFooter from './components/SiteFooter';
 import TabBar from './components/TabBar';
+import RecordStrip from './components/RecordStrip';
 
 import GATracker from './components/GATracker'; // <-- added this line
 import ErrorBoundary from './components/ErrorBoundary';
@@ -33,8 +34,9 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const MatchPage = lazy(() => import('./pages/MatchPage'));
 const PlayerPage = lazy(() => import('./pages/PlayerPage'));
 const Today = lazy(() => import('./pages/Today'));
-const Parlay = lazy(() => import('./pages/Parlay'));
 const DrawPage = lazy(() => import('./pages/DrawPage'));
+const TitleOdds = lazy(() => import('./pages/TitleOdds'));
+const TrackRecordDay = lazy(() => import('./pages/TrackRecordDay'));
 const ModelCard = lazy(() => import('./pages/ModelCard'));
 const Rivalry = lazy(() => import('./pages/Rivalry'));
 const EdgeBoard = lazy(() => import('./pages/EdgeBoard'));
@@ -72,11 +74,11 @@ const NAV_GROUPS = [
     label: 'Today',
     items: [
       { to: '/today', label: "Today's Calls", tourAgnostic: true },
-      // One entry, where "The Parlay Builder" and "Risk Lab" used to sit as
-      // two. They are one page: the staking plan, and what that plan does to
-      // the budget behind it.
-      { to: '/risk', label: 'Risk Lab', tourAgnostic: true },
-      { to: '/draw', label: 'The Draw · Title Odds', tourAgnostic: true },
+      // Title Odds has its own page now (the race, every snapshot). It
+      // takes the slot the Risk Lab held until the staking surfaces were
+      // retired in Dec 2026; /risk and /parlay redirect to the Ledger.
+      { to: '/title-odds', label: 'Title Odds · The Race', tourAgnostic: true },
+      { to: '/draw', label: 'The Draw', tourAgnostic: true },
     ],
   },
   {
@@ -285,6 +287,9 @@ function App() {
       <NavBar />
 
       <main id="main" className="page-content">
+        {/* The permanent record strip: the Broadcast proof line at the
+            top of every reader page (it renders nothing on /admin). */}
+        <RecordStrip />
         <ErrorBoundary>
         <Suspense fallback={<div className="route-loading" aria-hidden="true"><div className="skeleton route-loading-skel" /></div>}>
         <Routes>
@@ -327,11 +332,20 @@ function App() {
           <Route path="/match/:slug" element={<MatchPage />} />
           <Route path="/player/:tour/:id" element={<PlayerPage />} />
           <Route path="/today" element={<Today />} />
-          <Route path="/risk" element={<Parlay />} />
-          {/* The page was the parlay builder for its whole life and is linked
-              that way from the sitemap, old digests and every share asset
-              already posted. The name changed; the URL still answers. */}
-          <Route path="/parlay" element={<Parlay />} />
+          {/* The staking surfaces are retired (Dec 2026, money collateral
+              retirement): the Parlay builder / Risk Lab page is gone, and
+              both of its URLs land on the Ledger - the record is the
+              answer to the question the page used to price. The URLs keep
+              answering because old digests and share assets link them. */}
+          <Route path="/risk" element={<Navigate to="/track-record" replace />} />
+          <Route path="/parlay" element={<Navigate to="/track-record" replace />} />
+          {/* One stable URL per graded day, so Receipts cards and posts
+              can link to the exact day they show. */}
+          <Route path="/track-record/day/:day" element={<TrackRecordDay />} />
+          {/* The title race has its own page: current odds, the full
+              snapshot history, and the movement between snapshots. */}
+          <Route path="/title-odds" element={<TitleOdds />} />
+          <Route path="/women/title-odds" element={<TitleOdds />} />
           {/* Merged into /compare: a rivalry is a comparison with history,
               and two hubs for that job was one too many. Redirect keeps every
               existing link and search result working. */}

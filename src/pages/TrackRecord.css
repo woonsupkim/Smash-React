@@ -811,3 +811,47 @@ a.track-forward-row:hover { background: var(--surface-2); border-radius: var(--r
    to lower that cutoff - flagged so it is visible without reading the row. */
 .track-shadow-table td.hot { color: var(--accent-warn, #e8b04a); }
 .track-shadow-rate { color: var(--text-3, #9aa1ab); }
+
+/* The splits rebuild: tables a skeptic can check against the raw rows.
+   Same table language as the shadow panel below. On a phone the panel
+   scrolls sideways rather than crushing five columns into nothing. */
+.track-splits { overflow-x: auto; }
+.track-splits-intro {
+  color: var(--text-2, #ced2d8);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 0.2rem 0 0.8rem;
+  max-width: 680px;
+}
+.track-splits-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.9rem;
+}
+.track-splits-table th[scope="col"] {
+  text-align: right;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3, #9aa1ab);
+  padding: 0 0 0.4rem;
+  font-weight: 700;
+}
+.track-splits-table th[scope="col"]:first-child { text-align: left; }
+.track-splits-table th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-1, #fff);
+}
+.track-splits-table td { text-align: right; color: var(--text-2, #ced2d8); }
+.track-splits-table th[scope="row"], .track-splits-table td {
+  padding: 0.32rem 0;
+  border-top: 1px solid var(--border-1, rgba(255, 255, 255, 0.08));
+}
+.track-splits-table tr.track-splits-key th[scope="row"],
+.track-splits-table tr.track-splits-key td {
+  color: var(--accent-brand, #c6ff1c);
+  font-weight: 700;
+}

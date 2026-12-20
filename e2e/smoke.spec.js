@@ -10,28 +10,26 @@ function collectErrors(page) {
   return errors;
 }
 
-test('home renders the board and proof rail', async ({ page }) => {
+test('home renders the record strip and the last graded day', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
-  // The headline is now a claim about the TOOL, not about the ledger, so it
-  // is fixed copy and cannot come untrue on a bad week. The honesty gate did
-  // not disappear, it moved to the sub-line, where the market comparison
-  // lives - and that is asserted below on the gate's behaviour rather than on
-  // which side of it this season happens to be.
-  await expect(page.locator('.main-title')).toHaveText(/Know What to Stake/, { timeout: 15000 });
-  // The market claim appears ONLY when the ledger supports it AND is known.
-  // Whichever way the season is running, the sub-line must never be mid-
-  // sentence or assert a comparison with no numbers in it.
-  const sub = await page.locator('.sub-title').innerText();
-  expect(sub).toMatch(/calls every ATP and WTA match/i);
-  if (/split from the betting favorite/i.test(sub)) {
-    expect(sub).toMatch(/returned [+-]\d+% while the same money on theirs returned [+-]\d+%/i);
-  }
-  // The proof rail loads from track_record.json - a number, not a skeleton.
-  // Asserted on the rail itself rather than any one caption: the captions
-  // change with the season (off-season copy vs a live board), and this test
-  // is about the data arriving, not about which phrase is on screen.
-  await expect(page.locator('.home-stat-val').first()).toHaveText(/\d/, { timeout: 15000 });
+  // Concept B (Dec 2026): the front page IS the day. The permanent
+  // record strip carries the running record and the market line, and
+  // the lead element is the most recent graded day's receipt - in the
+  // off-season an older day, honestly dated, which is why nothing here
+  // asserts the word "yesterday".
+  const strip = page.locator('.record-strip');
+  await expect(strip).toBeVisible({ timeout: 15000 });
+  await expect(strip).toContainText(/of [\d,]+ calls/i);
+  await expect(page.locator('.hb-daybig')).toHaveText(/\d+ of \d+/i, { timeout: 15000 });
+  // At least one graded receipt row with its stamp, and the day's own
+  // page one click away.
+  await expect(page.locator('.hb-stamp').first()).toHaveText(/called it|missed/i);
+  await expect(page.locator('.hb-daylink')).toHaveAttribute('href', /\/track-record\/day\/\d{4}-\d{2}-\d{2}/);
+  // The staking headline is retired with the Risk Lab.
+  await expect(page.getByText(/know what to stake/i)).toHaveCount(0);
+  // One call to action: the H2H studio band.
+  await expect(page.locator('.hb-cta')).toHaveAttribute('href', '/h2h');
   expect(errors).toEqual([]);
 });
 
@@ -128,76 +126,6 @@ test('nav pillars open and navigate', async ({ page }) => {
   await page.getByRole('button', { name: 'The Receipts' }).click();
   await page.locator('.nav-pillar-menu').getByRole('link', { name: /the ledger/i }).click();
   await expect(page.getByRole('heading', { name: /every call, graded/i })).toBeVisible({ timeout: 15000 });
-  expect(errors).toEqual([]);
-});
-
-test('risk lab: the plan prices today\'s card and dropping a leg re-prices it', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto('/risk');
-  // Retitled when the page became a staking plan you follow rather than a
-  // parlay you assemble (changelog 4.2.3).
-  await expect(page.getByRole('heading', { name: /today's staking plan/i })).toBeVisible();
-
-  // Either there are calls today (the plan renders) or the honest empty state.
-  // There is no separate selection list any more: every call arrives already
-  // in the plan, which is the single table for both picking and pricing.
-  //
-  // WAIT for one of the two before branching. Counting straight after goto()
-  // raced the predictions fetch: on a slow load neither had rendered yet, the
-  // test took the empty branch and then failed looking for an empty state
-  // that was also still on its way. That is what made this flaky.
-  await page.waitForSelector('.stake-plan, .parlay-empty', { timeout: 20000 });
-  const plan = page.locator('.stake-plan');
-  if (await plan.count() === 0) {
-    await expect(page.locator('.parlay-empty')).toBeVisible();
-    expect(errors).toEqual([]);
-    return;
-  }
-
-  // Priced on arrival, with no clicks: budget mode is the default. The
-  // headline is the plan's chance of finishing ahead. This used to assert on
-  // .stake-value-pct, the combined "chance all N land" accumulator, which is
-  // gone: across a full card it priced a bet nobody could place.
-  // On a card where every remaining price is against us the plan correctly
-  // funds nothing and prints no headline, which is a state this page reaches
-  // most evenings once the good matches have started.
-  const headline = page.locator('.stake-best-v').first();
-  if (await headline.count() === 0) {
-    await expect(page.locator('.stake-noplan, .stake-note.muted').first()).toBeVisible();
-    expect(errors).toEqual([]);
-    return;
-  }
-  // A money figure or a percentage: the grid now leads with the typical day
-  // in dollars, with the return per dollar beside it. Both are real numbers
-  // rather than the em-dash placeholder, which is what this guards.
-  await expect(headline).toHaveText(/(\$|%)/, { timeout: 15000 });
-  await expect(page.locator('.stake-best-grid').getByText('expected return', { exact: false }).first())
-    .toBeVisible();
-
-  const rows = page.locator('.stake-row:not(.stake-row-head):not(.stake-row-parlay)');
-  const startCount = await rows.count();
-  expect(startCount).toBeGreaterThan(0);
-
-  // Dropping a leg re-prices the plan. The direction of the chance of
-  // finishing ahead is deliberately NOT asserted: unlike the old accumulator,
-  // removing a match can move it either way depending on that match's price,
-  // so pinning a direction would be pinning a coincidence. What must hold is
-  // that the card shrinks and the plan re-states itself over what is left.
-  if (startCount > 1) {
-    // Assert on the PICKS count, not the subhead. The subhead names the size
-    // of the whole card ("from today's N matches") and a dropped pick does
-    // not change the card. The staked total is no good either: unpriced
-    // matches are never staked, so on a card the provider has not priced yet
-    // dropping one changes nothing about the money.
-    const picksBefore = await page.locator('.stake-filter-count').first().textContent();
-    await page.locator('.stake-drop button').first().click();
-    await expect(rows).toHaveCount(startCount - 1);
-    // Money or percentage: the grid leads with the typical day in dollars
-    // since the two metric blocks were merged. What matters is that it still
-    // states a real figure rather than the em-dash placeholder.
-    await expect(headline).toHaveText(/(\$|%)/);
-    await expect(page.locator('.stake-filter-count').first()).not.toHaveText(picksBefore);
-  }
   expect(errors).toEqual([]);
 });
 
@@ -430,7 +358,7 @@ test('today splits the tours into two columns, and every call survives the split
   expect(errors).toEqual([]);
 });
 
-test('a started call stays visible instead of vanishing, on every surface', async ({ page }) => {
+test('a started call stays visible instead of vanishing, on the Today page', async ({ page }) => {
   const errors = collectErrors(page);
 
   // Today's Calls: matches that have begun move to their own section rather
@@ -453,39 +381,6 @@ test('a started call stays visible instead of vanishing, on every surface', asyn
     }
   }
 
-  // The home board is today only. It used to filter on "today or later", so a
-  // quiet evening filled it with tomorrow's matches under a live heading.
-  await page.goto('/');
-  await page.waitForSelector('.home-board-card, .home-offseason, .home-board-skel', { timeout: 20000 });
-  // Scoped to the board section: the first title on the page belongs to
-  // whichever section renders first, and the title-odds section drops out
-  // entirely when neither tour has a field projected, which left this
-  // reading the edge section's heading in the off-season.
-  const title = page.locator('.home-board .home-section-title');
-  await expect(title).toHaveText(/happening today|awaiting results|tournament watch/i);
-  await expect(title).not.toHaveText(/happening now/i);
-
-  expect(errors).toEqual([]);
-});
-
-test('the home plan says why it has nothing, rather than disappearing', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto('/');
-  await page.waitForSelector('.home-board-card, .home-offseason, .home-board-skel', { timeout: 20000 });
-  await page.waitForTimeout(1200);
-
-  // Three honest states, and the card has to be in one of them or absent for
-  // a reason. It used to return null the moment the card thinned below two
-  // priced calls, which on any evening dropped the whole block off the page
-  // without a word - indistinguishable from a bug.
-  const plan = page.locator('.home-plan');
-  if (await plan.count() > 0) {
-    // Either it explains why it has nothing, or it shows a real figure.
-    // Deliberately not pinned to a phrase: this asserted "of $100" and broke
-    // the moment the copy read "a $100 budget" instead, which is a test
-    // failing on wording rather than on behaviour.
-    await expect(plan).toContainText(/card is done|stake nothing|\$\d|\d+%/i);
-  }
   expect(errors).toEqual([]);
 });
 
@@ -501,8 +396,10 @@ test('every page names one authoritative URL', async ({ page }) => {
     ['/women/track-record', '/track-record'],
     ['/women/methodology', '/methodology'],
     ['/women/draw', '/draw'],
-    ['/parlay', '/risk'],
-    ['/risk', '/risk'],
+    // The staking page is retired: both URLs redirect to the
+    // Ledger, which owns the canonical.
+    ['/parlay', '/track-record'],
+    ['/risk', '/track-record'],
     // Genuinely a different page: it takes a tour prop and renders WTA.
     ['/women/h2h', '/women/h2h'],
     // A view of a page, not a page. Every utm-tagged share link would
@@ -562,10 +459,11 @@ test('the Instagram follow appears where it should, and nowhere it should not', 
     }
   }
 
-  // The two pages that HAVE just delivered something get the band as well.
-  for (const route of ['/today', '/risk']) {
+  // The page that HAS just delivered something gets the band as well.
+  // (The Risk Lab shared this loop until it was retired in Dec 2026.)
+  for (const route of ['/today']) {
     await page.goto(route);
-    await page.waitForSelector('.today-row, .stake-plan, .today-empty, .parlay-empty', { timeout: 20000 });
+    await page.waitForSelector('.today-row, .today-empty', { timeout: 20000 });
     await page.waitForTimeout(600);
     const band = page.locator('a.follow-cta.band');
     if (await band.count() > 0) {

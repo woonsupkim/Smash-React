@@ -241,8 +241,8 @@ export default function Today() {
             </span>
           </div>
 
-          <Link to="/risk" className="today-parlay-cta">
-            Stack today's calls into a parlay and see what the odds actually say →
+          <Link to="/track-record" className="today-parlay-cta">
+            Every one of these calls grades tonight, on the Ledger →
           </Link>
         </>
       )}
@@ -291,7 +291,7 @@ export default function Today() {
 
       <div className="today-footer">
         <Link to="/">Explore the engine</Link>
-        <Link to="/risk">Risk Lab</Link>
+        <Link to="/title-odds">Title Odds</Link>
         <Link to="/track-record">The receipts</Link>
       </div>
         </div>

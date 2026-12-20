@@ -1,11 +1,20 @@
 /**
- * Static pre-rendering for match and player pages - build/match/<slug>.html
- * and build/player/<tour>/<id>.html, generated from the built SPA shell
- * (build/index.html) plus the committed public/data files. The flat .html
- * layout (not <slug>/index.html) is deliberate: vite preview's static
+ * Static pre-rendering for match, player, rivalry and event pages -
+ * build/match/<slug>.html, build/player/<tour>/<id>.html,
+ * build/rivalry/<tour>/<slug>.html and build/event/<slug>.html,
+ * generated from the built SPA shell (build/index.html) plus the
+ * committed public/data files. The flat .html layout (not
+ * <slug>/index.html) is deliberate: vite preview's static
  * server resolves extensionless URLs to <path>.html but does not do
  * directory-index resolution, and Vercel resolves both - .html is the
  * only layout both serve.
+ *
+ * Rivalry and event pages joined the set in Dec 2026: the sitemap had
+ * listed them for months while crawlers got the bare shell, which is
+ * the one dishonest state a sitemap can be in. The sets stamped here
+ * are enumerated with the SAME rules buildSitemap.js lists them by
+ * (top 25 rivalries per tour; events with 40+ graded matches under the
+ * app's cleaned names), so every sitemap URL has a real page behind it.
  *
  * Why: the app is a client-rendered SPA, so a crawler (or a link-preview
  * bot, most of which never run JS) fetching /match/<slug> used to get the
@@ -34,6 +43,7 @@
 const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
+const { rowNoCall } = require('./lib/noCall');
 
 const ROOT = path.join(__dirname, '..');
 const BUILD = path.join(ROOT, 'build');
@@ -63,6 +73,20 @@ const shortDate = (iso) => {
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 };
+
+// The app's event-name cleaning (src/utils/eventName.js - keep the rule
+// and the alias map in sync): the app resolves /event/<slug> against
+// cleaned names, so the pre-rendered set must be enumerated by them too.
+const EVENT_ALIASES = new Map([
+  ['National Bank Open', 'Canada'],
+  ['Cincinnati Open', 'Cincinnati'],
+]);
+function cleanEventName(name) {
+  if (!name) return '';
+  const cut = String(name).replace(/\s+-\s+.*$/, '').replace(/^The\s+/i, '').trim();
+  if (!cut) return '';
+  return EVENT_ALIASES.get(cut) || cut;
+}
 
 // Mirrors verdictLine in src/pages/MatchPage.js - keep the wording in sync
 // so the pre-rendered page and the hydrated page say the same thing.
@@ -354,6 +378,155 @@ function playerBody(row, tour, ctx) {
   return { title: playerTitle(row), description: playerDescription(row, tour), jsonLd, body, disambiguator: String(tour).toUpperCase() };
 }
 
+// ── Rivalry pages ─────────────────────────────────────────────────────────
+
+// The sitemap's rivalry rule (buildSitemap.js, TOP_RIVALRIES there): the
+// top pairings per tour, 3+ meetings, ranked by meetings and combined
+// ranking. Stamping exactly this set is what makes the sitemap honest.
+const TOP_RIVALRIES = 25;
+
+function topRivalryPairs(h2h, rosterRows) {
+  const byId = new Map((rosterRows || []).map((r) => [r.id, r]));
+  const pairs = [];
+  for (const [key, rec] of Object.entries(h2h || {})) {
+    const [ia, ib] = key.split('_');
+    const a = byId.get(ia), b = byId.get(ib);
+    if (!a || !b) continue;
+    const meetings = (rec.winsA || 0) + (rec.winsB || 0);
+    if (meetings < 3) continue;
+    const rankSum = (Number(a.us_seed) || 200) + (Number(b.us_seed) || 200);
+    pairs.push({ a, b, rec, score: meetings * 10 - rankSum * 0.5, slug: `${slugify(a.name)}-vs-${slugify(b.name)}` });
+  }
+  return pairs.sort((x, y) => y.score - x.score).slice(0, TOP_RIVALRIES);
+}
+
+function rivalryTitle(a, b) {
+  return `${a.name} vs ${b.name}: H2H Record & Prediction | Smash`;
+}
+
+function rivalryBody({ a, b, rec }, tour, ctx) {
+  // The h2h record's A side is the first id of the sorted pair key, which
+  // is how topRivalryPairs enumerated the pair - winsA/winsB and the
+  // recent-form strings are already oriented to a/b here.
+  const winsA = rec?.winsA || 0;
+  const winsB = rec?.winsB || 0;
+  const meetings = winsA + winsB;
+
+  let recordHtml = '';
+  const pair = (ctx.pairIndex.get([a.id, b.id].sort().join('_')) || [])
+    .slice().sort((x, y) => new Date(y.date) - new Date(x.date));
+  if (pair.length) {
+    const called = pair.filter((m) => ctx.pickCorrect(m)).length;
+    recordHtml = `<h2>Our record on this matchup</h2><p>Smash has graded ${pair.length} tracked ${pair.length === 1 ? 'meeting' : 'meetings'}: our pick was right in ${called} of them (${Math.round((called / pair.length) * 100)}%).</p>`;
+    const recent = pair.slice(0, 5);
+    recordHtml += `<h2>Latest meetings</h2><ul>${recent.map((m) => {
+      const wName = m.winner === m.p1 ? m.name1 : m.name2;
+      const lName = m.winner === m.p1 ? m.name2 : m.name1;
+      return `<li>${esc(wName)} beat ${esc(lName)}${m.score ? ` ${esc(m.score)}` : ''} - ${esc(cleanEventName(m.event))}, ${esc(fmtDate(m.date))}</li>`;
+    }).join('')}</ul>`;
+  }
+
+  const formBits = [];
+  if (rec?.recentFormA) formBits.push(`${esc(lastName(a.name))} ${esc(rec.recentFormA)}`);
+  if (rec?.recentFormB) formBits.push(`${esc(lastName(b.name))} ${esc(rec.recentFormB)}`);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: `${a.name} vs ${b.name}: head-to-head`,
+    url: `${SITE}/rivalry/${tour}/${slugify(a.name)}-vs-${slugify(b.name)}`,
+    about: [
+      { '@type': 'Person', name: a.name },
+      { '@type': 'Person', name: b.name },
+    ],
+  };
+
+  const body = `<main class="ssr">
+  <div class="ssr-eyebrow">Rivalry · ${esc(String(tour).toUpperCase())}</div>
+  <h1>${esc(a.name)} vs ${esc(b.name)}</h1>
+  <p class="ssr-pick">Career head-to-head: <strong>${esc(lastName(a.name))} ${winsA} - ${winsB} ${esc(lastName(b.name))}</strong> across ${meetings} meetings.</p>
+  ${formBits.length ? `<p>Recent form: ${formBits.join(' · ')}.</p>` : ''}
+  ${recordHtml}
+  <p>Run the matchup yourself, on any surface, in the <a href="/h2h">H2H Studio</a>.</p>
+  <p class="ssr-note">Smash locks every ATP and WTA call before play and grades it in public. Full record: <a href="/track-record">the Ledger</a>.</p>
+</main>`;
+
+  return {
+    slug: `${slugify(a.name)}-vs-${slugify(b.name)}`,
+    title: rivalryTitle(a, b),
+    description: `${a.name} vs ${b.name} head-to-head record, form curves, and a win prediction for every surface - from a model graded in public on every call.`,
+    jsonLd,
+    body,
+    disambiguator: String(tour).toUpperCase(),
+  };
+}
+
+// ── Event pages ───────────────────────────────────────────────────────────
+
+function eventTitle(name) {
+  return `${name} Predictions, Graded | Smash`;
+}
+
+function eventBody(name, rows, ctx) {
+  // "Winners called" grades CALLS only - the same population the app's
+  // EventPage headlines (passes are listed, never counted).
+  const sorted = rows.slice().sort((x, y) => new Date(y.date) - new Date(x.date));
+  const calls = rows.filter((m) => !rowNoCall(m));
+  const correct = calls.filter((m) => ctx.pickCorrect(m)).length;
+  const acc = calls.length ? Math.round((correct / calls.length) * 100) : 0;
+
+  const byTour = ['atp', 'wta'].map((t) => {
+    const ms = calls.filter((m) => m.tour === t);
+    if (!ms.length) return null;
+    const c = ms.filter((m) => ctx.pickCorrect(m)).length;
+    return `<li>${esc(t.toUpperCase())}: ${c} of ${ms.length} called (${Math.round((c / ms.length) * 100)}%)</li>`;
+  }).filter(Boolean);
+
+  const favName = (m) => {
+    const fav = m.pickFavorite || m.smashFavorite;
+    return fav === m.p1 ? m.name1 : m.name2;
+  };
+  const favProb = (m) => {
+    const p = m.pickProbP1 != null ? m.pickProbP1 : m.smashProbP1;
+    return typeof p === 'number' ? Math.max(p, 1 - p) : null;
+  };
+  const recent = sorted.slice(0, 8).map((m) => {
+    const wName = m.winner === m.p1 ? m.name1 : m.name2;
+    const lName = m.winner === m.p1 ? m.name2 : m.name1;
+    const fp = favProb(m);
+    const call = rowNoCall(m)
+      ? `no call - leaned ${esc(lastName(favName(m)))}${fp != null ? ` ${pct(fp)}%` : ''}`
+      : `${ctx.pickCorrect(m) ? '✓ called it' : '✗ missed'} - called ${esc(lastName(favName(m)))}${fp != null ? ` ${pct(fp)}%` : ''}`;
+    return `<li>${esc(wName)} beat ${esc(lName)}${m.score ? ` ${esc(m.score)}` : ''} - ${esc(fmtDate(m.date))} · ${call}</li>`;
+  });
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: `${name} predictions, graded`,
+    url: `${SITE}/event/${slugify(name)}`,
+  };
+
+  const body = `<main class="ssr">
+  <div class="ssr-eyebrow">The event file</div>
+  <h1>${esc(name)}</h1>
+  <p class="ssr-pick">Our record here: <strong>${acc}%</strong> of winners called across ${calls.length} graded calls.</p>
+  ${byTour.length ? `<ul>${byTour.join('')}</ul>` : ''}
+  <h2>Latest graded matches</h2>
+  <ul>${recent.join('')}</ul>
+  <p class="ssr-note">Every match at this event, graded in public on <a href="/track-record">the Ledger</a>. Matches under the call bar are passes: listed, graded as leans, never claimed.</p>
+</main>`;
+
+  return {
+    slug: slugify(name),
+    title: eventTitle(name),
+    description: `Our full graded record at the ${name}: ${acc}% of winners called across ${calls.length} matches, engine by engine, on the public ledger.`,
+    jsonLd,
+    body,
+    disambiguator: name,
+  };
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────
 
 function main() {
@@ -463,9 +636,41 @@ function main() {
     }
   }
 
-  console.log(`Pre-rendered ${matchCount} match pages and ${playerCount} player pages (${(totalBytes / 1024).toFixed(0)} KB total) into build/.`);
+  // Rivalry pages: exactly the set the sitemap lists (same rule, same
+  // top 25 per tour), so no sitemap URL serves the bare shell.
+  let rivalryCount = 0;
+  for (const { tour } of rosterFiles) {
+    for (const pair of topRivalryPairs(ctx.h2h[tour] || {}, ctx.rosterRows[tour] || [])) {
+      const page = rivalryBody(pair, tour, ctx);
+      page.title = uniqueTitle(page.title, page.disambiguator);
+      page.url = `${SITE}/rivalry/${tour}/${page.slug}`;
+      writePage(path.join('rivalry', tour, `${page.slug}.html`), page);
+      rivalryCount += 1;
+    }
+  }
+
+  // Event pages: the sitemap's set - cleaned event names with 40+
+  // graded matches in the ledger.
+  let eventCount = 0;
+  const byEvent = new Map();
+  for (const m of track.matches || []) {
+    const ev = cleanEventName(m.event);
+    if (!ev) continue;
+    if (!byEvent.has(ev)) byEvent.set(ev, []);
+    byEvent.get(ev).push(m);
+  }
+  for (const [name, rows] of byEvent) {
+    if (rows.length < 40) continue;
+    const page = eventBody(name, rows, ctx);
+    page.title = uniqueTitle(page.title, page.disambiguator);
+    page.url = `${SITE}/event/${page.slug}`;
+    writePage(path.join('event', `${page.slug}.html`), page);
+    eventCount += 1;
+  }
+
+  console.log(`Pre-rendered ${matchCount} match pages, ${playerCount} player pages, ${rivalryCount} rivalry pages and ${eventCount} event pages (${(totalBytes / 1024).toFixed(0)} KB total) into build/.`);
 }
 
 if (require.main === module) main();
 
-module.exports = { slugify, esc, lastName, verdictLine, matchSlug, matchTitle, matchDescription, playerTitle, makeTitleRegistry, stampPage, setMeta };
+module.exports = { slugify, esc, lastName, verdictLine, matchSlug, matchTitle, matchDescription, playerTitle, makeTitleRegistry, stampPage, setMeta, cleanEventName, topRivalryPairs, rivalryTitle, eventTitle };

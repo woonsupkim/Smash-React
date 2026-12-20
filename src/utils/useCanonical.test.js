@@ -9,7 +9,10 @@ describe('the canonical path', () => {
     expect(canonicalPathFor('/women/methodology')).toBe('/methodology');
     expect(canonicalPathFor('/women/draw')).toBe('/draw');
     expect(canonicalPathFor('/women')).toBe('/');
-    expect(canonicalPathFor('/parlay')).toBe('/risk');
+    // The staking page is retired: both of its URLs canonicalize to the
+    // Ledger they redirect to.
+    expect(canonicalPathFor('/parlay')).toBe('/track-record');
+    expect(canonicalPathFor('/risk')).toBe('/track-record');
   });
 
   it('leaves a page that is genuinely different alone', () => {

@@ -1,3 +1,15 @@
+/* The Broadcast display face, bundled from the same OFL TTF the pipeline
+   renders cards with, so site and cards set type identically. Declared
+   here, once, because the Record strip and the Concept B surfaces need
+   it on every page - it used to live in Home.css only, which left every
+   other page without it. */
+@font-face {
+  font-family: 'Anton';
+  src: url(./assets/fonts/Anton-Regular.ttf) format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* Global resets and background */
 * {
   margin: 0;

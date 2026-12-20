@@ -10,6 +10,19 @@ export const MODEL_VERSION = '4.2';
 
 export const CHANGELOG = [
   {
+    version: '4.2.10',
+    date: '2026-12-20',
+    type: 'product',
+    title: 'Today at the Tournament, and the staking page retires',
+    notes: [
+      'THE FRONT PAGE IS THE DAY NOW. It leads with the most recent graded day, receipts first, the misses printed as large as the hits - in the off-season that is the last graded day there is, dated honestly rather than dressed up as yesterday. The permanent record rides at the top of every page: the running record, the scoreboard line against the market, and the day the data was last refreshed, all read from the same files the receipts are built from.',
+      'THE CALIBRATION CHART MOVED TO THE TOP OF THE LEDGER, AND THE SPLITS CAN BE REBUILT. Whether the percentages mean what they say is now the first evidence under the headline record, not the sixth panel down. And the claim that the model beats the market where the two disagree (0.630 against 0.671 on 223 matches) ships with the table that recomputes it from the raw rows, band by band, so a skeptic does not have to take the published file on trust.',
+      'EVERY GRADED DAY HAS ITS OWN URL, AND THE RACE HAS ITS OWN PAGE. Receipts cards and posts link to /track-record/day/<date>, the exact day they show, passes included. The title odds live at /title-odds with the full snapshot history - every reading, not just the endpoints - and the movement between snapshots, shown only where the printed number actually moved.',
+      'THE RISK LAB IS RETIRED. The staking plan asked what a call was worth in money; the record answers a better question in public, so the page, its parlay builder, and the staking headline on the front page are gone. The old /risk and /parlay URLs land on the Ledger, because that is where the question they asked is actually answered. The staking math stays in the engine room, where the digest and the settlement code still use it.',
+      'RIVALRY AND EVENT PAGES ARE REAL PAGES NOW. The sitemap had listed fifty rivalries and twenty-four events that served crawlers an empty shell; the build now pre-renders every one of them, and the two event URLs the app could never resolve (a sponsor name the ledger knows by its short name) are corrected to the URLs that own the content.',
+    ],
+  },
+  {
     version: '4.2.9',
     date: '2026-09-01',
     type: 'product',

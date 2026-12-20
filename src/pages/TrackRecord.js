@@ -15,6 +15,7 @@ import { MODEL_VERSION } from '../data/changelog';
 import { pickCorrect, pickFavorite, pickFavProb, pickNoCall, ledgerNoCall, thresholdFor } from '../utils/deployedPick';
 import { cleanEvents } from '../utils/eventName';
 import MarketScoreboard from '../components/MarketScoreboard';
+import { splitsTable } from '../utils/splits';
 import { slugify } from '../utils/slug';
 import useDocMeta from '../utils/useDocMeta';
 import './TrackRecord.css';
@@ -136,6 +137,7 @@ export default function TrackRecord() {
   const [eventF, setEventF] = useState('all');
   const [data, setData] = useState(null);
   const [predictions, setPredictions] = useState(null);
+  const [scoreboard, setScoreboard] = useState(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   useEffect(() => {
@@ -147,7 +149,27 @@ export default function TrackRecord() {
       .then((r) => r.json())
       .then((d) => setPredictions({ ...d, predictions: cleanEvents(d.predictions) }))
       .catch(() => setPredictions({ predictions: [] }));
+    fetch(process.env.PUBLIC_URL + '/data/market_scoreboard.json')
+      .then((r) => r.json())
+      .then(setScoreboard)
+      .catch(() => setScoreboard(null));
   }, []);
+
+  // The splits, rebuilt from the raw rows on THIS page: the scoreboard's
+  // disagreement claim recomputed in the browser (utils/splits, the same
+  // rules as buildMarketScoreboard) so a skeptic does not have to trust
+  // the published file - they can watch the number fall out of the
+  // ledger itself. Deliberately unfiltered by the controls below: the
+  // claim being checked is the season claim, at its published scope.
+  const splits = useMemo(() => (data ? splitsTable(data.matches) : null), [data]);
+  const splitsCheck = useMemo(() => {
+    const mine = splits?.bands.find((b) => b.band === 0.15)?.overall;
+    const published = scoreboard?.disagreement15;
+    if (!mine || !published) return null;
+    return published.n === mine.n
+      && published.smashLogLoss === mine.smashLogLoss
+      && published.marketLogLoss === mine.marketLogLoss;
+  }, [splits, scoreboard]);
 
   // Distinct event names present in the graded data, most recent first,
   // limited to the tournaments a casual fan recognizes: the four slams, the
@@ -533,6 +555,86 @@ export default function TrackRecord() {
 
           <MarketScoreboard variant="panel" />
 
+          {/* The splits, rebuilt: the scoreboard's disagreement line is
+              the site's boldest market claim, so it ships with its own
+              reproduction. Same rows, same rules, recomputed here. */}
+          {splits && splits.priced && (
+            <div className="track-panel track-splits">
+              <div className="track-section-label">The splits, rebuilt from the raw rows</div>
+              <p className="track-splits-intro">
+                The scoreboard above says the gap widens where we disagree with the market.
+                This table recomputes that claim from the {splits.priced.n.toLocaleString()} priced
+                rows of the ledger loaded on this page, at every disagreement band at once.
+                Log loss, lower is better, scored on the winner.
+              </p>
+              <table className="track-splits-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Disagreement</th>
+                    <th scope="col">Matches</th>
+                    <th scope="col">SMASH</th>
+                    <th scope="col">Market</th>
+                    <th scope="col">Ahead</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {splits.bands.map(({ band, overall }) => (
+                    <tr key={band} className={band === 0.15 ? 'track-splits-key' : undefined}>
+                      <th scope="row">{Math.round(band * 100)}+ points</th>
+                      <td>{overall ? overall.n.toLocaleString() : '–'}</td>
+                      <td>{overall ? overall.smashLogLoss.toFixed(3) : '–'}</td>
+                      <td>{overall ? overall.marketLogLoss.toFixed(3) : '–'}</td>
+                      <td>{overall ? (overall.smashLogLoss < overall.marketLogLoss ? 'SMASH' : overall.smashLogLoss > overall.marketLogLoss ? 'Market' : 'Level') : '–'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {(() => {
+                const b15 = splits.bands.find((b) => b.band === 0.15);
+                if (!b15?.overall) return null;
+                return (
+                  <table className="track-splits-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">At 15+ points, by tour</th>
+                        <th scope="col">Matches</th>
+                        <th scope="col">SMASH</th>
+                        <th scope="col">Market</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[['ATP', b15.atp], ['WTA', b15.wta]].map(([label, s]) => (
+                        <tr key={label}>
+                          <th scope="row">{label}</th>
+                          <td>{s ? s.n.toLocaleString() : '–'}</td>
+                          <td>{s ? s.smashLogLoss.toFixed(3) : '–'}</td>
+                          <td>{s ? s.marketLogLoss.toFixed(3) : '–'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              })()}
+              <div className="track-note">
+                The rules, so the rebuild is exact: one row per pair per day (duplicates in
+                the stored record count once); the model probability is the locked Smart
+                Blend probability; the market probability is the lock-time price de-vigged -
+                lock prices, not closing lines; a split is |model − market| at or over the
+                band. At the published 15-point band this page rebuilds{' '}
+                <strong>
+                  {splits.bands.find((b) => b.band === 0.15)?.overall?.smashLogLoss.toFixed(3)}
+                  {' vs '}
+                  {splits.bands.find((b) => b.band === 0.15)?.overall?.marketLogLoss.toFixed(3)}
+                  {' (n='}
+                  {splits.bands.find((b) => b.band === 0.15)?.overall?.n.toLocaleString()}
+                  {')'}
+                </strong>
+                {splitsCheck === true && ' - identical to the published scoreboard.'}
+                {splitsCheck === false && ' - the published scoreboard was generated from an earlier snapshot of the ledger; the rows here are the current ones.'}
+              </div>
+            </div>
+          )}
+
           <div className="track-controls">
             <div className="track-seg" role="group" aria-label="Tour">
               {[['all', 'Both'], ['atp', 'ATP'], ['wta', 'WTA']].map(([t, label]) => (
@@ -742,6 +844,34 @@ export default function TrackRecord() {
                 </>
               )}
 
+              {/* Calibration, first class: the reliability view sits directly
+                  under the headline record, not six panels down. A model whose
+                  percentages do not mean what they say has no record worth
+                  quoting, so the promise check leads the evidence. */}
+              <div className="track-panel">
+                <div className="track-section-label">Do the probabilities mean what they say?</div>
+                {/* Tooltip lives on the whole row: the bar track clips
+                    overflow, so a bubble on the tick itself would be cut off. */}
+                <div className="track-calib">
+                  {stats.buckets.map((b) => (
+                    <div className="track-calib-row has-tip" key={b.label} tabIndex={0} data-tip={`White tick = ideal: a perfectly calibrated ${b.label} bucket wins ≈ ${b.mid}%`}>
+                      <div className="track-calib-said">Said {b.label}</div>
+                      <div className="track-calib-track">
+                        <div className="track-calib-ideal" style={{ left: `${b.mid}%` }} />
+                        <div className="track-calib-fill" style={{ width: `${b.rate ?? 0}%` }} />
+                      </div>
+                      <div className="track-calib-actual">{b.rate == null ? '–' : `won ${b.rate}%`}</div>
+                      <div className="track-calib-n">{b.n}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="track-note">
+                  Each row is a promise check: when we said "about 70%", did favorites actually win
+                  about 70% of the time? Bars landing near their tick mark mean yes, the
+                  percentages mean what they say.
+                </div>
+              </div>
+
               {/* Versus the betting market - the most credible claim in sports
                   prediction. This is a SUBSET (only matches that carried odds),
                   so both figures are scored on those matches, NOT on the full
@@ -911,31 +1041,6 @@ export default function TrackRecord() {
                   {' '}Honest caveat: the engines were tuned on this same season, so the purest
                   proof is the called-before-the-match record up top. The engine-by-engine bake-off
                   behind this single number is on the <Link to="/model">model card</Link>.
-                </div>
-              </div>
-
-              {/* Calibration - redesigned as compact horizontal reliability bars */}
-              <div className="track-panel">
-                <div className="track-section-label">Do the probabilities mean what they say?</div>
-                {/* Tooltip lives on the whole row: the bar track clips
-                    overflow, so a bubble on the tick itself would be cut off. */}
-                <div className="track-calib">
-                  {stats.buckets.map((b) => (
-                    <div className="track-calib-row has-tip" key={b.label} tabIndex={0} data-tip={`White tick = ideal: a perfectly calibrated ${b.label} bucket wins ≈ ${b.mid}%`}>
-                      <div className="track-calib-said">Said {b.label}</div>
-                      <div className="track-calib-track">
-                        <div className="track-calib-ideal" style={{ left: `${b.mid}%` }} />
-                        <div className="track-calib-fill" style={{ width: `${b.rate ?? 0}%` }} />
-                      </div>
-                      <div className="track-calib-actual">{b.rate == null ? '–' : `won ${b.rate}%`}</div>
-                      <div className="track-calib-n">{b.n}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="track-note">
-                  Each row is a promise check: when we said "about 70%", did favorites actually win
-                  about 70% of the time? Bars landing near their tick mark mean yes, the
-                  percentages mean what they say.
                 </div>
               </div>
 
