@@ -4083,13 +4083,154 @@ async function igKnockoutReel(sel, { out, framesDir }) {
   return stitchReel(framesDir, out, FPS);
 }
 
+// ── THE LAB REEL (spec section 8) ─────────────────────────────────────────
+// The Dec 19 hand-built sample (build-lab-reel.js in the samples folder)
+// moved into the kit: three beats, 24 s at 24 fps, silent. Every number
+// comes from the lib/igSeries selection (verified figures only); the
+// script text is never read here. Beat 2's bars run on the file's own
+// min-to-max scale per split, with the tour medians computed from the
+// same file as tick marks; the count-up starts at the median and lands
+// exactly on the rating, where it holds.
+const labClamp01 = (v) => Math.max(0, Math.min(1, v));
+const labSeg = (t, a, b) => labClamp01((t - a) / (b - a));
+const labEaseOut = (t) => 1 - Math.pow(1 - t, 3);
+const labEaseInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const LAB_TONES = { white: C_WHITE, volt: B_VOLT, pink: B_PINK };
+
+function labChipPop(text, x, y, p, fill) {
+  if (p <= 0) return '';
+  const sc = 0.7 + 0.3 * labEaseOut(p);
+  const fs = 30 * sc;
+  const w = measureT('black', text, fs, 2) + 40 * sc, h = 54 * sc;
+  return `${bPara(x, y, w, h, fill, 7)}${T('black', text, x + w / 2, y + h / 2 + fs * 0.36, fs, { anchor: 'middle', fill: B_INK, tracking: 2 }).svg}`;
+}
+
+function labRatingBar({ y, label, target, p, color, median, min, max }) {
+  const x0 = 64, wMax = ST_W - 128;
+  const frac = (v) => (v - min) / Math.max(1, max - min);
+  const val = Math.round(median + (target - median) * p);
+  const by = y + 34;
+  const mx = x0 + wMax * frac(median);
+  return `
+  ${T('anton', label, x0, y, 58, { fill: C_WHITE }).svg}
+  ${T('anton', String(val), ST_W - 64, y + 6, 96, { anchor: 'end', fill: color }).svg}
+  <rect x="${x0}" y="${by}" width="${wMax}" height="86" fill="${B_PANEL}"/>
+  <rect x="${x0}" y="${by}" width="${Math.max(2, wMax * frac(val))}" height="86" fill="${color}"/>
+  <rect x="${mx - 2}" y="${by - 14}" width="4" height="114" fill="${C_WHITE}"/>
+  ${T('black', `TOUR MEDIAN ${Math.round(median)}`, mx, by + 148, 24, { anchor: 'middle', fill: B_MUT, tracking: 2 }).svg}`;
+}
+
+function labBeat1(sel, t, tag) {
+  const kickP = labSeg(t, 0.2, 0.6);
+  const lines = sel.hookLines.map((l, i) => {
+    const p = labEaseOut(labSeg(t, 0.4 + i * 0.85, 0.9 + i * 0.85));
+    return T('anton', l.text, 64, 560 + i * 168, fitT('anton', l.text, 148, ST_W - 128), { fill: LAB_TONES[l.tone], opacity: p, dy: (1 - p) * 44 }).svg;
+  }).join('');
+  const np = labEaseOut(labSeg(t, 4.5, 5.0));
+  const plate = np > 0 ? `
+  ${bPara(64 - (1 - np) * 700, 1690, 640, 92, B_VOLT, 9)}
+  ${T('anton', sel.hero.name.toUpperCase(), 64 - (1 - np) * 700 + 34, 1754, 56, { fill: B_INK }).svg}
+  ${T('black', `${sel.hero.n} MATCHES ON FILE · ${sel.tour.toUpperCase()}`, 64 - (1 - np) * 700, 1830, 26, { fill: B_MUT, tracking: 3 }).svg}` : '';
+  return `
+  ${bTop({ chip: 'THE LAB', chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${T('bebas', 'THE LAB · SERVE + RETURN', 64, 300, 34, { fill: B_VOLT, tracking: 7, opacity: kickP }).svg}
+  ${sel.basis !== 'all' ? T('black', `${sel.basis.toUpperCase()} COURT BASIS`, 64, 348, 24, { fill: B_MUT, tracking: 3, opacity: kickP }).svg : ''}
+  ${lines}
+  ${plate}`;
+}
+
+function labBeat2(sel, u) {
+  const h = sel.hero;
+  const serveStrong = h.serveRank <= h.retRank;
+  const pServe = labEaseInOut(labSeg(u, 0.5, 3.0));
+  const pRet = labEaseInOut(labSeg(u, 4.0, 6.5));
+  const gp = labEaseOut(labSeg(u, 8.6, 9.6));
+  const basisLine = sel.basis === 'all'
+    ? 'overall serve and return ratings · all surfaces · SMASH sr-elo'
+    : `${sel.basis} serve and return ratings · ${sel.basis} court · SMASH sr-elo`;
+  return `
+  ${bTop({ chip: 'THE LAB', chipKind: 'volt' })}
+  ${T('bebas', 'THE LAB · THE NUMBERS', 64, 300, 34, { fill: B_VOLT, tracking: 7 }).svg}
+  ${T('anton', `${last(h.name).toUpperCase()} VS ${last(h.name).toUpperCase()}`, 64, 452, fitT('anton', `${last(h.name).toUpperCase()} VS ${last(h.name).toUpperCase()}`, 104, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('bodyMed', basisLine, 64, 506, 28, { fill: B_MUT }).svg}
+  ${labRatingBar({ y: 640, label: 'SERVE', target: h.serve, p: pServe, color: B_VOLT, median: sel.medians.serve, min: sel.scale.serveMin, max: sel.scale.serveMax })}
+  ${labChipPop(`NO. ${h.serveRank} OF ${sel.field}`, 64, 830, labSeg(u, 3.2, 3.6), serveStrong ? B_VOLT : B_PINK)}
+  ${labRatingBar({ y: 1010, label: 'RETURN', target: h.ret, p: pRet, color: B_PINK, median: sel.medians.ret, min: sel.scale.retMin, max: sel.scale.retMax })}
+  ${labChipPop(`NO. ${h.retRank} OF ${sel.field}`, 64, 1200, labSeg(u, 6.7, 7.1), serveStrong ? B_PINK : B_VOLT)}
+  ${gp > 0 ? `
+  ${T('anton', String(sel.ratingGap), 64, 1560, 240 * gp + 60, { fill: B_VOLT, opacity: gp }).svg}
+  ${T('black', `POINTS BETWEEN ${sel.tour === 'wta' ? 'HER' : 'HIS'} TWO RATINGS`, 68, 1628, 32, { fill: C_WHITE, tracking: 2, opacity: gp }).svg}
+  ${T('bodyMed', sel.kind === 'extremes' ? 'the widest serve and return split on file' : 'the split this match turns on', 68, 1674, 28, { fill: B_MUT, opacity: gp }).svg}` : ''}
+  ${T('bodyMed', `ratings: SMASH sr-elo · generated ${sel.generatedAt ? fmtDate(eventDay(sel.generatedAt)) : ''} · ${sel.field} players rated`, 64, 1810, 25, { fill: B_MUT }).svg}`;
+}
+
+function labBeat3(sel, u) {
+  const c = sel.contrast;
+  const py = 540;
+  const pm = labEaseInOut(labSeg(u, 0.4, 2.4));
+  const mini = (label, val, rank, yy, min, max) => `
+  ${T('anton', label, 92, yy + 30, 32, { fill: B_MUT }).svg}
+  <rect x="330" y="${yy}" width="430" height="34" fill="${B_INK}"/>
+  <rect x="330" y="${yy}" width="${Math.max(2, 430 * ((val - min) / Math.max(1, max - min)) * pm)}" height="34" fill="${B_VOLT}"/>
+  ${T('anton', `${val} · NO. ${rank}`, 788, yy + 30, 34, { fill: B_VOLT }).svg}`;
+  const g = labEaseOut(labSeg(u, 2.8, 3.6));
+  const big = sel.takeaway.bigLines.map((l, i) =>
+    T('anton', l.text, 64, 1080 + i * 172, fitT('anton', l.text, 170, ST_W - 128), { fill: LAB_TONES[l.tone], opacity: g, dy: (1 - g) * 40 }).svg).join('');
+  const tw = labSeg(u, 4.2, 5.2);
+  const lp = labEaseOut(labSeg(u, 5.4, 6.0));
+  return `
+  ${bTop({ chip: 'THE LAB', chipKind: 'volt' })}
+  ${T('bebas', 'THE LAB · THE TAKEAWAY', 64, 300, 34, { fill: B_VOLT, tracking: 7 }).svg}
+  ${T('black', sel.takeaway.blackLine, 64, 470, fitT('black', sel.takeaway.blackLine, 56, ST_W - 128, 1), { fill: C_WHITE, tracking: 1 }).svg}
+  <rect x="64" y="${py}" width="${ST_W - 128}" height="300" fill="${B_PANEL}"/>
+  ${T('anton', c.name.toUpperCase(), 92, py + 74, 48, { fill: C_WHITE }).svg}
+  ${mini('SERVE', c.serve, c.serveRank, py + 118, sel.scale.serveMin, sel.scale.serveMax)}
+  ${mini('RETURN', c.ret, c.retRank, py + 190, sel.scale.retMin, sel.scale.retMax)}
+  ${big}
+  ${tw > 0 ? `
+  ${T('black', sel.takeaway.headline, 64, 1420, fitT('black', sel.takeaway.headline, 52, ST_W - 128, 1), { fill: C_WHITE, tracking: 1, opacity: tw }).svg}
+  ${T('body', sel.takeaway.body[0], 64, 1484, 34, { fill: B_NAME, opacity: tw }).svg}
+  ${T('body', sel.takeaway.body[1], 64, 1536, 34, { fill: B_NAME, opacity: tw }).svg}` : ''}
+  ${lp > 0 ? `<g transform="translate(0, ${(1 - lp) * 160})">${bStoryLower({ left: 'THE LAB · ONE MECHANIC PER REEL', right: ['SMASH'] })}</g>` : ''}`;
+}
+
+async function igLabReel(sel, { out, framesDir, tag = null }) {
+  const FPS = 24, TOTAL = FPS * 24;
+  const heroFile = cutoutFile(sel.tour, sel.hero.id);
+  const heroCut = heroFile ? await bCutout(heroFile, 700) : null;
+  await writeFrames(framesDir, TOTAL, async (i) => {
+    const t = i / FPS;
+    const svg = reelSvgWrap(t < 6 ? labBeat1(sel, t, tag) : t < 17 ? labBeat2(sel, t - 6) : labBeat3(sel, t - 17));
+    const raster = await bStoryRaster(svg);
+    if (heroCut && t < 6) {
+      const cp = labEaseOut(labSeg(t, 0.9, 1.9));
+      const left = Math.round(760 + (1 - cp) * 420 - heroCut.w / 2);
+      const top = Math.round(1130 + (1 - cp) * 260);
+      return sharp(raster).composite([{ input: heroCut.buf, left, top }]).png().toBuffer();
+    }
+    return raster;
+  });
+  const probe = await stitchReel(framesDir, out, FPS);
+  // QA stills at held moments (spec 0.2): the name plate in beat 1, the
+  // completed numbers in beat 2, the contrast panel and the settled
+  // takeaway in beat 3. The manifest lists them for the approval pass.
+  const qaFrames = [];
+  for (const [idx, ts] of [5, 16, 20, 23].entries()) {
+    const f = path.join(path.dirname(out), `qa-frame-${idx + 1}.png`);
+    const r = spawnSync('ffmpeg', ['-y', '-ss', String(ts), '-i', out, '-frames:v', '1', f], { encoding: 'utf8' });
+    if (r.status === 0) qaFrames.push(path.basename(f));
+  }
+  return { ...probe, qaFrames };
+}
+
 module.exports = {
   igCallsCover, igMatchCard, igReceiptsCover, igReceiptCard, igRecordCloser,
   igScoreboardCard, igOddsMovementCard,
   igRisersCard, igRisersGapsCard, igPathCard, igPathVerdictCard, igRadarCard,
   igCrowdCard, igTitleRaceCard, igNoCallCard, igWmlCard,
   igKnockoutCover, igKnockoutStory, igKnockoutRecordStory, igKnockoutPollStory,
-  igTitleRaceReel, igKnockoutReel,
+  igTitleRaceReel, igKnockoutReel, igLabReel,
   pickCorrect, pickFav, pickProbP1, pickFavProb, isUpsetPick,
   marketDisagrees, marketProbOfOurPick, paletteFor,
   fmtDate, last, pctTxt, SITE, PT_W, PT_H, SQ, ST_W, ST_H,

@@ -6,12 +6,11 @@
  *   node data-pipeline/buildIgSeries.js --series <name>
  *        [--date YYYY-MM-DD] [--event NAME] [--tour atp|wta]
  *        [--out DIR] [--label TEXT] [--data DIR] [--notes DIR]
+ *        [--takeaway TEXT]   (lab only: replace the closing sentence)
  *
- * Series: risers, path, radar, crowd, title-race, no-call, wml,
- * knockout. (lab and bracket-compare are not part of this build: the
- * Lab is a sample-proven reel format whose production wiring is a
- * separate pass, and Bracket Compare is deferred to site tranche 2 by
- * the Dec 20, 2026 decision.)
+ * Series: risers, path, radar, crowd, title-race, no-call, wml, lab,
+ * knockout. (bracket-compare is not part of this build: it is deferred
+ * to site tranche 2 by the Dec 20, 2026 decision.)
  *
  * Like buildIgPackage.js, this stops at a reviewable package: NOTHING
  * is posted by this script, ever, and every post needs the user's
@@ -33,13 +32,13 @@ const { loadRanks, runningRecord } = require('./lib/igPackage');
 const S = require('./lib/igSeries');
 const { validateCaption, assertClean } = require('./lib/igGuardrails');
 
-const SERIES = ['risers', 'path', 'radar', 'crowd', 'title-race', 'no-call', 'wml', 'knockout'];
+const SERIES = ['risers', 'path', 'radar', 'crowd', 'title-race', 'no-call', 'wml', 'lab', 'knockout'];
 const pad = (n) => String(n).padStart(2, '0');
 const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 function parseArgs(argv) {
   const args = {
-    series: null, date: null, out: null, event: null, tour: null, label: null,
+    series: null, date: null, out: null, event: null, tour: null, label: null, takeaway: null,
     data: path.join(ROOT, 'public', 'data'), notes: path.join(ROOT, 'build', 'wml-notes'), site: SITE,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -50,13 +49,14 @@ function parseArgs(argv) {
     else if (a === '--tour') args.tour = argv[++i];
     else if (a === '--out') args.out = argv[++i];
     else if (a === '--label') args.label = argv[++i];
+    else if (a === '--takeaway') args.takeaway = argv[++i];
     else if (a === '--data') args.data = argv[++i];
     else if (a === '--notes') args.notes = argv[++i];
     else if (a === '--site') args.site = argv[++i];
     else throw new Error(`unknown argument: ${a}`);
   }
   if (!args.series) throw new Error('--series is required');
-  if (args.series === 'lab' || args.series === 'bracket-compare') {
+  if (args.series === 'bracket-compare') {
     throw new Error(`series "${args.series}" is not part of this build (see the header comment)`);
   }
   if (!SERIES.includes(args.series)) throw new Error(`unknown series: ${args.series} (one of ${SERIES.join(', ')})`);
@@ -88,6 +88,9 @@ function checkCaption(caption, closer, where) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  // The Lab episodes are dated by the run day (the spec's package path
+  // is build/ig-series/lab/<date>), so resolve it before outDir is set.
+  if (args.series === 'lab' && !args.date) args.date = new Date().toISOString().slice(0, 10);
   const kit = require('./buildShareAssets');
   const preds = readJson(args.data, 'predictions.json', { predictions: [] });
   const track = readJson(args.data, 'track_record.json', { matches: [] });
@@ -105,6 +108,7 @@ async function main() {
   const posts = [];
   const holds = [];
   let episode = null;
+  let staleOverride = null;
   const outDir = args.out || path.join(ROOT, 'build', 'ig-series', args.series, args.date || 'latest');
   const rel = (abs) => path.relative(outDir, abs).split(path.sep).join('/');
   const staleFor = (day) => {
@@ -341,6 +345,65 @@ async function main() {
     }
   }
 
+  // ── THE LAB ───────────────────────────────────────────────────────────
+  if (args.series === 'lab') {
+    const date = args.date;
+    episode = date;
+    const historyPath = path.join(ROOT, 'build', 'lab-history.json');
+    const hist = fs.existsSync(historyPath) ? JSON.parse(fs.readFileSync(historyPath, 'utf8')) : { episodes: [] };
+    const past = Array.isArray(hist.episodes) ? hist.episodes : [];
+    // Once both tours have a serve and return file, episodes alternate
+    // tours (spec section 8 gate); an explicit --tour always wins, and
+    // the first episode ever is the ATP's, the file that shipped first.
+    const tour = args.tour || (past.length ? (past[past.length - 1].tour === 'atp' ? 'wta' : 'atp') : 'atp');
+    const sr = readTourJson(args.data, tour, 'sr-elo.json', null);
+    inputs[tour === 'wta' ? 'women/sr-elo.json' : 'sr-elo.json'] = sr?.generatedAt || null;
+    let eventSurface = null;
+    if (args.event) {
+      const ev = titleOdds.events?.[tour];
+      if (ev && ev.event === args.event && ev.surface) eventSurface = ev.surface;
+      else {
+        console.error(`Lab holds: --event "${args.event}" is not the current ${tour.toUpperCase()} title-odds event with a surface on file, so no surface basis can be claimed (lab-event-not-found).`);
+        process.exit(1);
+      }
+    }
+    const sel = sr ? S.selectLab({ sr, preds, names: names[tour], history: past, tour, today: date, eventSurface }) : null;
+    if (!sel) { console.error(`Lab holds: no serve and return file for ${tour.toUpperCase()} (lab-no-data).`); process.exit(1); }
+    if (sel.empty) {
+      console.error(`Lab holds for ${date}: every candidate was skipped by the no-repeat rule (lab-no-candidate). Skips: ${sel.skips.map((s) => `${s.heroId}/${s.mechanic}`).join(', ') || 'none'}.`);
+      process.exit(1);
+    }
+    holds.push(...sel.skips);
+    if (args.takeaway) sel.takeaway = { ...sel.takeaway, headline: args.takeaway };
+    staleOverride = sel.generatedAt ? eventDay(sel.generatedAt) < date : false;
+    // The script is written before rendering (spec section 8), and the
+    // build fails if any rating-range figure in it is not one of the
+    // selection's verified ratings. The renderer never reads it back.
+    fs.mkdirSync(outDir, { recursive: true });
+    const script = S.labScript(sel);
+    const scriptProblems = S.verifyLabScript(script, sel);
+    if (scriptProblems.length) throw new Error(`lab script failed verification: ${scriptProblems.join('; ')}`);
+    // The guardrails bind the words that reach the reel, not the
+    // script's markdown headings: assert the beat text itself.
+    assertClean([...sel.hookLines.map((l) => l.text), sel.takeaway.blackLine, sel.takeaway.headline, ...sel.takeaway.body, sel.mechanicLine].join('\n'), 'lab beat text');
+    fs.writeFileSync(path.join(outDir, 'script.md'), script);
+    const framesDir = path.join(outDir, 'frames-lab');
+    const mp4 = path.join(outDir, '01-lab-reel.mp4');
+    const probe = await kit.igLabReel(sel, { out: mp4, framesDir, tag: args.label });
+    const caption = checkCaption(S.labCaption({ sel }), 'Follow for tomorrow\'s calls.', 'lab');
+    posts.push({
+      id: `lab-${tour}`, title: `The Lab - ${sel.hero.name} (${tour.toUpperCase()}) - ${date}`,
+      files: [rel(mp4)], caption, media: probe, scriptText: script,
+      qaFrames: probe.qaFrames || [],
+      note: `Script: script.md in this package; approve the words with the reel. QA frames: ${(probe.qaFrames || []).join(', ') || 'none extracted'}.`,
+    });
+    // Episode state for the no-repeat rule and tour alternation. Only a
+    // completed build records an episode.
+    hist.episodes = [...past, { date, heroId: sel.hero.id, mechanic: sel.mechanic, contrastId: sel.contrast.id, tour }];
+    fs.mkdirSync(path.dirname(historyPath), { recursive: true });
+    fs.writeFileSync(historyPath, JSON.stringify(hist, null, 2));
+  }
+
   if (!posts.length) {
     console.error(`Series "${args.series}" produced no posts. Holds: ${JSON.stringify(holds)}`);
     process.exit(1);
@@ -351,7 +414,7 @@ async function main() {
   const manifest = {
     generatedAt: new Date().toISOString(),
     series: args.series, episode, label: args.label || null, event: args.event || null, tour: args.tour || null,
-    inputs, stale: staleFor(typeof episode === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(episode) ? episode : args.date),
+    inputs, stale: staleOverride !== null ? staleOverride : staleFor(typeof episode === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(episode) ? episode : args.date),
     site: args.site, holds, posts,
     approval: 'PENDING - nothing in this package may be posted without the user\'s approval.',
   };
@@ -370,6 +433,7 @@ async function main() {
       ...p.files.map((f) => `- ${f}`),
       ...(p.note ? ['', p.note] : []),
       ...(p.analystNote ? ['', 'Analyst note (approved with this post):', '', '```json', JSON.stringify(p.analystNote, null, 2), '```'] : []),
+      ...(p.scriptText ? ['', 'Script (approve the words with this post):', '', '```', p.scriptText.trimEnd(), '```'] : []),
       '',
       ...(p.caption ? ['Caption:', '', '```', p.caption, '```', ''] : []),
       ...(p.x ? ['X variant:', '', '```', p.x, '```', ''] : []),
