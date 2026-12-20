@@ -10,6 +10,16 @@ export const MODEL_VERSION = '4.2';
 
 export const CHANGELOG = [
   {
+    version: '4.2.11',
+    date: '2026-12-20',
+    type: 'product',
+    title: 'The money cards retire from the share kit',
+    notes: [
+      'THE SHARE KIT STATES THE RECORD, NEVER WHAT A STAKE ON IT PAID. The money cards are gone from the kit the admin page serves and the daily run regenerates: the $10 test, day money, week money, the live plan, the parlay card, week best, and the settled weekly plan. Each one priced the calls in dollars, which is the question the Ledger stopped asking when the Risk Lab retired - the kit now answers the same question as the site. The auto-poster no longer queues a money post, and the one money card that had been committed to the repo is deleted, so nothing stale can ship by accident.',
+      'THE SETTLEMENT MATH STAYS IN THE ENGINE ROOM. The plan settlement library still loads in the digest builder, which settles the plan for the email digest exactly as before. What retired is the card generators, not the arithmetic - the same split the Risk Lab retirement made on the site side.',
+    ],
+  },
+  {
     version: '4.2.10',
     date: '2026-12-20',
     type: 'product',
