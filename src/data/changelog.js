@@ -10,6 +10,16 @@ export const MODEL_VERSION = '4.2';
 
 export const CHANGELOG = [
   {
+    version: '4.2.12',
+    date: '2026-12-20',
+    type: 'product',
+    title: 'The Title Race carries the players\' pictures',
+    notes: [
+      'EVERY FEATURED PLAYER RENDERS WITH THEIR OWN PICTURE. The Title Race cards and the episode reel now place each leader\'s headshot beside their name and number: on both tour cards, in the reel\'s bar race (the picture travels with the player as the order changes across snapshots), and in the reel\'s end panel. The headline riser and faller get a picture beside their line when they sit outside the top five. Selection and numbers are unchanged; only the presentation gained the faces.',
+      'THE PICTURE IS THE PLAYER\'S, OR IT IS THE SILHOUETTE. Imagery resolves by player id through the same matcher the pipeline uses everywhere else. A featured player with no id or no image on file renders with the one shared silhouette, never another player\'s photo, and the package manifest lists which asset every featured player got, so the approval pass can audit it.',
+    ],
+  },
+  {
     version: '4.2.11',
     date: '2026-12-20',
     type: 'product',
