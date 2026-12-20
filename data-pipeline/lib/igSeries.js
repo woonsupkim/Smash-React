@@ -387,14 +387,55 @@ function selectTitleRace(eventObj) {
     };
   });
   const movement = oddsMovement(eventObj);
+  // Movers come back from oddsMovement name-only; attach each one's id
+  // from the odds table so imagery (below) resolves by id, never by a
+  // name guess. Selection and numbers are untouched by this.
+  const idByName = new Map(table.map((p) => [p.name, p.id || null]));
+  const withId = (m) => ({ ...m, id: idByName.get(m.name) ?? null });
   return {
     event: eventObj.event, tour: eventObj.tour, status: eventObj.status,
     episode: hist.length, top5, favorite: top5[0],
     prevTop5Names: prev ? Object.keys(prev.odds || {}).slice(0, 5) : null,
-    risers: movement?.risers || [], fallers: movement?.fallers || [],
+    risers: (movement?.risers || []).map(withId), fallers: (movement?.fallers || []).map(withId),
     fromDate: movement?.fromDate || null, toDate: movement?.toDate || hist[hist.length - 1].date,
     snapshots: hist,
   };
+}
+
+// ── TITLE RACE IMAGERY ─────────────────────────────────────────────────────
+// Every featured player (the top five, plus the episode's headline riser
+// and faller when they sit outside the five) resolves to the repo's own
+// headshot for THEIR id, or to the one shared silhouette when they have
+// no id or no image on file. A missing photo never borrows another
+// player's: the silhouette is the only fallback asset, by design (the
+// user asked for player pictures in this piece on Dec 20, 2026, with the
+// correct person or the silhouette, nothing else).
+
+const RACE_SILHOUETTE_ASSET = 'src/assets/player-default.png';
+
+function raceAssetRel(tour, id) {
+  return `src/assets/${tour === 'wta' ? 'players-women' : 'players'}/${id}.png`;
+}
+
+function resolveRaceImagery(sel, { root = path.join(__dirname, '..', '..') } = {}) {
+  if (!sel) return [];
+  const out = [];
+  const seen = new Set();
+  const push = (p, role) => {
+    if (!p || seen.has(p.name)) return;
+    seen.add(p.name);
+    const asset = p.id ? raceAssetRel(sel.tour, p.id) : null;
+    out.push({
+      name: p.name, id: p.id || null, role,
+      image: asset && fs.existsSync(path.join(root, asset))
+        ? { kind: 'photo', asset }
+        : { kind: 'silhouette', asset: RACE_SILHOUETTE_ASSET },
+    });
+  };
+  (sel.top5 || []).forEach((p) => push(p, 'leader'));
+  if (sel.risers?.[0]) push(sel.risers[0], 'riser');
+  if (sel.fallers?.[0]) push(sel.fallers[0], 'faller');
+  return out;
 }
 
 function titleRaceMovementScore(sel) {
@@ -1063,6 +1104,7 @@ module.exports = {
   selectRadar, radarCaption, radarX,
   CROWD_VOTE_FLOOR, selectPollMatch, gradeCrowd, crowdScoreboard, crowdCaption,
   selectTitleRace, titleRaceMovementScore, titleRaceReelTour, titleRaceCaption, titleRaceX,
+  resolveRaceImagery, raceAssetRel, RACE_SILHOUETTE_ASSET,
   selectNoCall, noCallCaption, noCallX,
   wmlCandidates, wmlView, validateAnalystNote, wmlCards, wmlCaption, parseSets,
   knockoutView, assertKnockoutFair, selectKnockout, knockoutReelCaption, h2hBase, rivalryFallback,
