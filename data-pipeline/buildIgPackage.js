@@ -30,7 +30,13 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const kit = require('./buildShareAssets');
+// The Share Kit is required lazily inside main(), not here: loading it
+// pulls in sharp, which is deliberately not in package.json (the refresh
+// workflow installs it --no-save), and buildShareAssets exits the process
+// when sharp is missing. A top-level require therefore kills any test
+// that imports this file in CI, where sharp is absent. Same SITE default
+// as buildShareAssets, inlined so parseArgs needs no kit either.
+const SITE = (process.env.SITE_URL || 'https://smash-react.vercel.app').replace(/\/$/, '');
 const { eventDay } = require('./lib/eventDay');
 const { rowNoCall, ledgerNoCall } = require('./lib/noCall');
 const { loadRanks, buildPackageModel } = require('./lib/igPackage');
@@ -40,7 +46,7 @@ const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[
 const pad = (n) => String(n).padStart(2, '0');
 
 function parseArgs(argv) {
-  const args = { date: null, out: null, event: null, label: null, data: path.join(ROOT, 'public', 'data'), site: kit.SITE };
+  const args = { date: null, out: null, event: null, label: null, data: path.join(ROOT, 'public', 'data'), site: SITE };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--date') args.date = argv[++i];
@@ -84,6 +90,9 @@ async function main() {
     process.exit(1);
   }
 
+  // Rendering starts here, so this is where sharp (via the Share Kit)
+  // is first needed. See the lazy-require note at the top of the file.
+  const kit = require('./buildShareAssets');
   const recordPill = `RUNNING RECORD: ${model.record.correct.toLocaleString()} OF ${model.record.n.toLocaleString()} · ${model.record.acc}%`;
   assertClean(recordPill, 'record pill');
   const posts = [];
