@@ -404,6 +404,9 @@ const fmtDate = (iso) => fmtEventDate(iso, { month: 'short', day: 'numeric' });
 // three recap cards must not each pick their own last day.
 const { recapDay } = require('./lib/recapDay');
 const { eventDay, todayEvent, fmtEventDate } = require('./lib/eventDay');
+// Winner backing (exp(-logLoss) as a percentage) is the only form of the
+// scoreboard metric these audience-facing cards print - see lib/igPackage.
+const { winnerBackingPct } = require('./lib/igPackage');
 
 const SITE = (process.env.SITE_URL || 'https://smash-react.vercel.app').replace(/\/$/, '');
 const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -1154,9 +1157,9 @@ async function scoreboardCard(sb, file) {
     return `
   ${T('black', label, 60, y, 34, { fill: C_WHITE }).svg}
   ${T('bodyMed', 'SMASH', 300, y - 36, 24, { fill: C_MUTE, tracking: 2 }).svg}
-  ${T('anton', row.smashLogLoss.toFixed(4), 300, y + 22, 62, { fill: a.sub }).svg}
+  ${T('anton', winnerBackingPct(row.smashLogLoss), 300, y + 22, 62, { fill: a.sub }).svg}
   ${T('bodyMed', 'MARKET', 560, y - 36, 24, { fill: C_MUTE, tracking: 2 }).svg}
-  ${T('anton', row.marketLogLoss.toFixed(4), 560, y + 22, 62, { fill: C_WHITE }).svg}
+  ${T('anton', winnerBackingPct(row.marketLogLoss), 560, y + 22, 62, { fill: C_WHITE }).svg}
   <rect x="${SQ - 60 - vw}" y="${y - 54}" width="${vw}" height="52" rx="26" fill="none" stroke="${v.color}" stroke-width="2.5"/>
   ${T('black', v.text, SQ - 60 - vw / 2, y - 20, 25, { anchor: 'middle', fill: v.color, tracking: 2 }).svg}
   ${last ? '' : `<rect x="60" y="${y + 46}" width="960" height="1.5" fill="#ffffff" opacity="0.14"/>`}`;
@@ -1167,13 +1170,15 @@ async function scoreboardCard(sb, file) {
   ${sMast(SQ, `Model vs Market · ${sb.season} Season`, a)}
   ${T('bebas', `${sb.overall.n.toLocaleString()} MATCHES WITH ODDS · LOCKED BEFORE PLAY`, SQ / 2, 208, 36, { anchor: 'middle', fill: a.key, tracking: 4 }).svg}
   ${T('anton', 'THE SCOREBOARD', SQ / 2, 330, 118, { anchor: 'middle', fill: C_WHITE }).svg}
-  ${T('body', 'Log loss on locked pre-match probabilities. Lower wins.', SQ / 2, 388, 33, { anchor: 'middle', fill: C_MUTE }).svg}
-  ${rowSvg('OVERALL', sb.overall, 500, false)}
-  ${rowSvg('ATP', sb.atp, 628, false)}
-  ${rowSvg('WTA', sb.wta, 756, true)}
+  ${T('bebas', 'WINNER BACKING · HIGHER WINS', SQ / 2, 376, 30, { anchor: 'middle', fill: a.key, tracking: 4 }).svg}
+  ${T('body', 'On every match, how much the model believed in', SQ / 2, 412, fitT('body', 'On every match, how much the model believed in', 27, SQ - 150), { anchor: 'middle', fill: C_MUTE }).svg}
+  ${T('body', 'the player who won, on average. Higher is better.', SQ / 2, 442, fitT('body', 'the player who won, on average. Higher is better.', 27, SQ - 150), { anchor: 'middle', fill: C_MUTE }).svg}
+  ${rowSvg('OVERALL', sb.overall, 510, false)}
+  ${rowSvg('ATP', sb.atp, 638, false)}
+  ${rowSvg('WTA', sb.wta, 766, true)}
   ${dis ? `<rect x="60" y="812" width="960" height="86" rx="18" fill="#ffffff" opacity="0.06"/>
   ${T('body', 'WHEN WE DISAGREE WITH THE MARKET BY 15+ POINTS, THE GAP WIDENS:', SQ / 2, 848, 27, { anchor: 'middle', fill: C_WHITE }).svg}
-  ${T('body', `${dis.smashLogLoss.toFixed(3)} vs ${dis.marketLogLoss.toFixed(3)} across ${dis.n} matches`, SQ / 2, 882, 27, { anchor: 'middle', fill: a.sub }).svg}` : ''}
+  ${T('body', `${winnerBackingPct(dis.smashLogLoss)} vs ${winnerBackingPct(dis.marketLogLoss)} across ${dis.n} matches`, SQ / 2, 882, 27, { anchor: 'middle', fill: a.sub }).svg}` : ''}
   ${sBar(SQ, SQ, 'SEE THE FULL LEDGER  →', a, { sub: 'LOCK-TIME ODDS, DE-VIGGED · METHOD POSTED' })}
   </svg>`;
   await render(file, svg);
@@ -2311,9 +2316,9 @@ async function igScoreboardCard(sb, { out }) {
     return `
   ${T('anton', label, 64, y, 52, { fill: C_WHITE }).svg}
   ${T('black', 'SMASH', 330, y - 58, 19, { fill: B_VOLT, tracking: 3 }).svg}
-  ${T('anton', row.smashLogLoss.toFixed(4), 330, y, 52, { fill: B_VOLT }).svg}
+  ${T('anton', winnerBackingPct(row.smashLogLoss), 330, y, 52, { fill: B_VOLT }).svg}
   ${T('black', 'MARKET', 640, y - 58, 19, { fill: B_MUT, tracking: 3 }).svg}
-  ${T('anton', row.marketLogLoss.toFixed(4), 640, y, 52, { fill: C_WHITE }).svg}
+  ${T('anton', winnerBackingPct(row.marketLogLoss), 640, y, 52, { fill: C_WHITE }).svg}
   ${T('black', v.text, PT_W - 64, y, 22, { anchor: 'end', fill: v.color, tracking: 2 }).svg}
   ${lastRow ? '' : `<rect x="64" y="${y + 26}" width="${PT_W - 128}" height="1.5" fill="#ffffff" opacity="0.14"/>`}`;
   };
@@ -2324,17 +2329,19 @@ async function igScoreboardCard(sb, { out }) {
   ${T('black', `${sb.season} SEASON · ${sb.overall.n.toLocaleString()} MATCHES WITH ODDS · LOCKED BEFORE PLAY`, 64, 182, fitT('black', `${sb.season} SEASON · ${sb.overall.n.toLocaleString()} MATCHES WITH ODDS · LOCKED BEFORE PLAY`, 26, PT_W - 128, 3), { fill: B_VOLT, tracking: 3 }).svg}
   ${T('anton', 'THE', 60, 330, 150, { fill: C_WHITE }).svg}
   ${T('anton', 'SCOREBOARD', 60, 478, fitT('anton', 'SCOREBOARD', 150, PT_W - 128), { fill: B_VOLT }).svg}
-  ${T('black', 'SMASH LOG LOSS · LOWER WINS', 64, 566, 24, { fill: C_WHITE, tracking: 3 }).svg}
+  ${T('black', 'SMASH WINNER BACKING · HIGHER WINS', 64, 566, fitT('black', 'SMASH WINNER BACKING · HIGHER WINS', 24, PT_W - 320, 3), { fill: C_WHITE, tracking: 3 }).svg}
   ${T('black', 'MARKET', PT_W - 64, 566, 24, { anchor: 'end', fill: B_MUT, tracking: 3 }).svg}
-  ${T('anton', sb.overall.smashLogLoss.toFixed(4), 60, 740, 170, { fill: B_VOLT }).svg}
-  ${T('anton', sb.overall.marketLogLoss.toFixed(4), PT_W - 64, 720, 96, { anchor: 'end', fill: C_WHITE }).svg}
+  ${T('anton', winnerBackingPct(sb.overall.smashLogLoss), 60, 740, 170, { fill: B_VOLT }).svg}
+  ${T('anton', winnerBackingPct(sb.overall.marketLogLoss), PT_W - 64, 720, 96, { anchor: 'end', fill: C_WHITE }).svg}
   ${bPara(PT_W - 64 - chipW, 762, chipW, 46, ov.color === B_MUT ? B_PANEL : ov.color, 7)}
   ${T('black', ov.text, PT_W - 64 - chipW / 2, 793, 24, { anchor: 'middle', fill: ov.color === B_VOLT ? B_INK : '#ffffff', tracking: 2 }).svg}
+  ${T('body', 'On every match, how much the model believed in', 64, 800, fitT('body', 'On every match, how much the model believed in', 25, PT_W - 192 - chipW), { fill: B_MUT }).svg}
+  ${T('body', 'the player who won, on average. Higher is better.', 64, 836, fitT('body', 'the player who won, on average. Higher is better.', 25, PT_W - 192 - chipW), { fill: B_MUT }).svg}
   ${rowSvg('ATP', sb.atp, 958, false)}
   ${rowSvg('WTA', sb.wta, 1070, true)}
   ${dis ? `<rect x="64" y="1096" width="${PT_W - 128}" height="110" fill="${B_VOLT}" fill-opacity="0.06" stroke="${B_VOLT}" stroke-width="3"/>
   ${T('black', 'WHEN WE DISAGREE WITH THE MARKET BY 15+ POINTS, THE GAP WIDENS', PT_W / 2, 1140, fitT('black', 'WHEN WE DISAGREE WITH THE MARKET BY 15+ POINTS, THE GAP WIDENS', 24, PT_W - 200, 1), { anchor: 'middle', fill: C_WHITE, tracking: 1 }).svg}
-  ${T('anton', `${dis.smashLogLoss.toFixed(3)} VS ${dis.marketLogLoss.toFixed(3)} · ${dis.n} MATCHES`, PT_W / 2, 1190, fitT('anton', `${dis.smashLogLoss.toFixed(3)} VS ${dis.marketLogLoss.toFixed(3)} · ${dis.n} MATCHES`, 38, PT_W - 200), { anchor: 'middle', fill: B_VOLT }).svg}` : ''}
+  ${T('anton', `${winnerBackingPct(dis.smashLogLoss)} VS ${winnerBackingPct(dis.marketLogLoss)} · ${dis.n} MATCHES`, PT_W / 2, 1190, fitT('anton', `${winnerBackingPct(dis.smashLogLoss)} VS ${winnerBackingPct(dis.marketLogLoss)} · ${dis.n} MATCHES`, 38, PT_W - 200), { anchor: 'middle', fill: B_VOLT }).svg}` : ''}
   ${bLower({ fill: '#ffffff', left: 'SEE THE FULL LEDGER >>', right: ['LOCK-TIME ODDS, DE-VIGGED', 'METHOD POSTED'] })}
   </svg>`;
   await renderTo(out, base);
@@ -3155,8 +3162,8 @@ async function run() {
   if (scoreboard && scoreboard.overall && scoreboard.overall.n >= 100) {
     await scoreboardCard(scoreboard, 'scoreboard.png');
     add('scoreboard.png', 'scoreboard', 'square', 'moments',
-      `The scoreboard: SMASH vs the market across ${scoreboard.overall.n.toLocaleString()} priced matches this season. Log loss ${scoreboard.overall.smashLogLoss.toFixed(4)} to ${scoreboard.overall.marketLogLoss.toFixed(4)} overall - dead even on the ATP, ahead on the WTA, and the gap widens when we disagree. Lock-time odds, graded in public. ${SITE}/track-record ${tags}`,
-      'Season scoreboard card: SMASH vs market log loss, overall and by tour.');
+      `The scoreboard: SMASH vs the market across ${scoreboard.overall.n.toLocaleString()} priced matches this season. Winner backing ${winnerBackingPct(scoreboard.overall.smashLogLoss)} to ${winnerBackingPct(scoreboard.overall.marketLogLoss)} overall - dead even on the ATP, ahead on the WTA, and the gap widens when we disagree. Winner backing: on every match, how much the model believed in the player who won, on average. Higher is better. Lock-time odds, graded in public. ${SITE}/track-record ${tags}`,
+      'Season scoreboard card: SMASH vs market winner backing, overall and by tour.');
   }
   await proofCard(track, 'proof.png');
   await proofPortrait(track, sc, 'proof-45.png');
@@ -3783,7 +3790,7 @@ async function igWmlCard(ep, kind, { out, note = null, tag = null }) {
   ${T('black', 'THE VERDICT', 64, L.yVerdict, 26, { fill: B_VOLT, tracking: 3 }).svg}
   ${T('anton', verdictWord, 60, L.yWord, fitT('anton', verdictWord, 100, 560), { fill: note.verdict === 'change' ? B_PINK : B_VOLT }).svg}
   ${L.reasonLines.map((ln, i) => T('body', ln, 64, L.yReason + i * (L.size + 10), L.size, { fill: C_WHITE }).svg).join('')}
-  ${ep.baseRate ? T('black', `${ep.tour.toUpperCase()} RECORD: ${ep.baseRate.n.toLocaleString()} GRADED MATCHES, LOG LOSS ${ep.baseRate.model}`, 64, L.yBase, fitT('black', `${ep.tour.toUpperCase()} RECORD: ${ep.baseRate.n.toLocaleString()} GRADED MATCHES, LOG LOSS ${ep.baseRate.model}`, 22, PT_W - 128, 1), { fill: B_MUT, tracking: 1 }).svg : ''}
+  ${ep.baseRate ? T('black', `${ep.tour.toUpperCase()} RECORD: ${ep.baseRate.n.toLocaleString()} GRADED MATCHES, WINNER BACKING ${winnerBackingPct(ep.baseRate.model)}`, 64, L.yBase, fitT('black', `${ep.tour.toUpperCase()} RECORD: ${ep.baseRate.n.toLocaleString()} GRADED MATCHES, WINNER BACKING ${winnerBackingPct(ep.baseRate.model)}`, 22, PT_W - 128, 1), { fill: B_MUT, tracking: 1 }).svg : ''}
   ${bLower({ left: 'THE LESSON', right: ['CARD 3 OF 3'] })}
   </svg>`;
   }

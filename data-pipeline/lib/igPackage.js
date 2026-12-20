@@ -184,6 +184,19 @@ function oddsMovement(eventObj) {
 // hashtag walls - the generator writes zero hashtags.
 
 const pct = (p) => `${Math.round(p * 100)}%`;
+
+// Winner backing: the audience-facing form of log loss. exp(-logLoss) is
+// the average probability the model put on the player who actually won,
+// so it says in plain words what log loss measures, and being a direct
+// monotonic transform it ranks models and markets exactly as log loss
+// does. Social surfaces (cards, captions) print winner backing; log loss
+// itself stays on the site's track record page, whose audience wants the
+// technical number. Never hardcode a backing figure - always convert the
+// scoreboard's log loss here.
+const winnerBacking = (logLoss) => Math.exp(-Number(logLoss));
+const winnerBackingPct = (logLoss) => `${(winnerBacking(logLoss) * 100).toFixed(1)}%`;
+const WINNER_BACKING_EXPLAINER = 'On every match, how much the model believed in the player who won, on average. Higher is better.';
+
 const dayLong = (day) => fmtEventDate(day, { weekday: 'long', month: 'long', day: 'numeric' });
 const recordLine = (rec) => `Running record: ${rec.correct.toLocaleString()} of ${rec.n.toLocaleString()} winners called (${rec.acc}%).`;
 
@@ -215,9 +228,9 @@ function receiptsCaption({ day, receipts, events, record }) {
 function edgeCaption({ scoreboard, movements, site }) {
   const o = scoreboard.overall, dis = scoreboard.disagreement15;
   const lines = [
-    `The Edge, ${scoreboard.season} season: SMASH ${o.smashLogLoss.toFixed(4)} vs the market ${o.marketLogLoss.toFixed(4)} on log loss across ${o.n.toLocaleString()} matches with odds, locked before play. Lower wins.`,
-    `By tour: ATP ${scoreboard.atp.smashLogLoss.toFixed(4)} vs ${scoreboard.atp.marketLogLoss.toFixed(4)} · WTA ${scoreboard.wta.smashLogLoss.toFixed(4)} vs ${scoreboard.wta.marketLogLoss.toFixed(4)}.`,
-    dis ? `When we disagree with the market by 15+ points, the gap widens: ${dis.smashLogLoss.toFixed(3)} vs ${dis.marketLogLoss.toFixed(3)} across ${dis.n} matches.` : '',
+    `The Edge, ${scoreboard.season} season: winner backing SMASH ${winnerBackingPct(o.smashLogLoss)} vs the market ${winnerBackingPct(o.marketLogLoss)} across ${o.n.toLocaleString()} matches with odds, locked before play. ${WINNER_BACKING_EXPLAINER}`,
+    `By tour: ATP ${winnerBackingPct(scoreboard.atp.smashLogLoss)} vs ${winnerBackingPct(scoreboard.atp.marketLogLoss)} · WTA ${winnerBackingPct(scoreboard.wta.smashLogLoss)} vs ${winnerBackingPct(scoreboard.wta.marketLogLoss)}.`,
+    dis ? `When we disagree with the market by 15+ points, the gap widens: ${winnerBackingPct(dis.smashLogLoss)} vs ${winnerBackingPct(dis.marketLogLoss)} across ${dis.n} matches.` : '',
     ...movements.filter(Boolean).map((mv) => {
       const r = mv.risers[0], f = mv.fallers[0];
       const bits = [`${mv.event} ${mv.tour.toUpperCase()} title odds, ${mv.fromDate} to ${mv.toDate}: ${mv.top.map((t) => `${t.name} ${pct(t.prob)}`).join(', ')}.`];
@@ -273,5 +286,6 @@ module.exports = {
   isUpsetPick, marketDisagrees, marketProbOfOurPick,
   loadRanks, decoratePred, selectCalls, selectReceipts, receiptView,
   runningRecord, oddsMovement, callsCaption, receiptsCaption, edgeCaption,
+  winnerBacking, winnerBackingPct, WINNER_BACKING_EXPLAINER,
   buildPackageModel,
 };

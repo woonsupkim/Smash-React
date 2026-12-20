@@ -8,6 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   selectCalls, selectReceipts, runningRecord, oddsMovement, buildPackageModel,
+  edgeCaption, winnerBacking, winnerBackingPct, WINNER_BACKING_EXPLAINER,
 } = require('./igPackage');
 
 const DAY = '2026-09-05';
@@ -125,6 +126,32 @@ test('buildPackageModel captions carry names, record, and closers', () => {
   assert.ok(model.captions.receipts.endsWith('Save the receipts.'));
   assert.ok(model.captions.edge.endsWith('Enter the bracket.'));
   for (const c of Object.values(model.captions)) assert.ok(!c.includes('#'), 'no hashtags');
+});
+
+test('winnerBackingPct converts log loss to the plain-language percentage', () => {
+  // The pinned pair is the live scoreboard: SMASH 0.5976 vs market 0.6048.
+  assert.equal(winnerBackingPct(0.5976), '55.0%');
+  assert.equal(winnerBackingPct(0.6048), '54.6%');
+  // Monotonic: a worse (higher) log loss always backs the winner less.
+  assert.ok(winnerBacking(0.55) > winnerBacking(0.65));
+});
+
+test('edgeCaption speaks winner backing, never log loss', () => {
+  const caption = edgeCaption({
+    scoreboard: {
+      season: 2026,
+      overall: { n: 2374, smashLogLoss: 0.5976, marketLogLoss: 0.6048 },
+      atp: { n: 1180, smashLogLoss: 0.61, marketLogLoss: 0.61 },
+      wta: { n: 1194, smashLogLoss: 0.585, marketLogLoss: 0.6 },
+      disagreement15: { n: 223, smashLogLoss: 0.63, marketLogLoss: 0.671 },
+    },
+    movements: [],
+    site: 'https://smash-react.vercel.app',
+  });
+  assert.ok(caption.includes('winner backing SMASH 55.0% vs the market 54.6%'));
+  assert.ok(caption.includes('53.3% vs 51.1% across 223 matches'));
+  assert.ok(caption.includes(WINNER_BACKING_EXPLAINER));
+  assert.ok(!/log loss/i.test(caption), 'audience caption must not say log loss');
 });
 
 test('buildPackageModel skips empty posts instead of padding them', () => {
