@@ -106,6 +106,7 @@ async function main() {
     await kit.igCallsCover({
       out: cover, eventLabel: model.calls.events[0] || 'The Tour', dateLabel: kit.fmtDate(day),
       nCalls: model.calls.calls.length, nSplits: model.calls.splits.length, pill: recordPill, tag: args.label,
+      record: model.record,
     });
     files.push(rel(cover));
     for (let i = 0; i < model.calls.calls.length; i++) {
@@ -131,6 +132,7 @@ async function main() {
     await kit.igReceiptsCover({
       out: cover, dateLabel: kit.fmtDate(day), eventsLabel: model.receipts.events.join(' + '),
       correct: model.receipts.correct, n: model.receipts.n, pill: recordPill, tag: args.label,
+      record: model.record,
     });
     files.push(rel(cover));
     for (let i = 0; i < model.receipts.rows.length; i++) {

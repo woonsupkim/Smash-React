@@ -156,24 +156,31 @@ const compareUrl = (p) => `${SITE}/compare/${p.tour || 'atp'}/${slugify(p.name1)
 // Opens the H2H studio pre-loaded with this matchup, ready to simulate.
 const simUrl = (p) => `${SITE}${p.tour === 'wta' ? '/women' : ''}/h2h?surface=${p.surface}&a=${p.p1}&b=${p.p2}`;
 
+// Mirror a bundled asset into public/data. The copy used to be once-ever:
+// a mirrored file was skipped on every later run, so when the src/assets
+// headshots were rebuilt (Dec 2026) the digest mirrors froze the old
+// scrape - the digest carried a vintage portrait of a different man as
+// Alexander Shevchenko long after src/assets/players/shevc.png was fixed.
+// A mirror now refreshes whenever the bundled source bytes differ.
+function mirrorFile(src, dest) {
+  if (!fs.existsSync(src)) return false;
+  try {
+    if (fs.existsSync(dest) && fs.readFileSync(dest).equals(fs.readFileSync(src))) return true;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+    return true;
+  } catch { return false; }
+}
+
 // Player headshots live in src/assets and are bundled by Vite, so they have no
 // stable public URL an email can reference. Mirror the ones this email needs
-// into public/data (which the workflow commits) - each player is copied once,
-// ever, and skipped on every later run.
+// into public/data (which the workflow commits).
 function mirrorPhoto(tour, id) {
   const t = tour === 'wta' ? 'wta' : 'atp';
   if (!id) return null;
   const src = path.join(PHOTO_SRC[t], `${id}.png`);
-  if (!fs.existsSync(src)) return null;
-  const dir = path.join(PHOTO_OUT, t);
-  const dest = path.join(dir, `${id}.png`);
-  try {
-    if (!fs.existsSync(dest)) {
-      fs.mkdirSync(dir, { recursive: true });
-      fs.copyFileSync(src, dest);
-    }
-    return `${SITE}/data/digest/players/${t}/${id}.png`;
-  } catch { return null; }
+  const dest = path.join(PHOTO_OUT, t, `${id}.png`);
+  return mirrorFile(src, dest) ? `${SITE}/data/digest/players/${t}/${id}.png` : null;
 }
 
 // The market's own read on our pick, with the bookmaker's margin divided out.
@@ -205,15 +212,8 @@ function mirrorLogo(slamLabel) {
   const file = SLAM_LOGOS[slamLabel];
   if (!file) return null; // no crest bundled for the Australian Open
   const src = path.join(ROOT, 'src', 'assets', file);
-  if (!fs.existsSync(src)) return null;
   const dest = path.join(DATA, 'digest', file);
-  try {
-    if (!fs.existsSync(dest)) {
-      fs.mkdirSync(path.join(DATA, 'digest'), { recursive: true });
-      fs.copyFileSync(src, dest);
-    }
-    return `${SITE}/data/digest/${file}`;
-  } catch { return null; }
+  return mirrorFile(src, dest) ? `${SITE}/data/digest/${file}` : null;
 }
 
 // ── Email primitives ────────────────────────────────────────────────────────
