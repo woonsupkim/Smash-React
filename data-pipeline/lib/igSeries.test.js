@@ -20,6 +20,7 @@ const {
   selectNoCall, noCallCaption,
   wmlCandidates, wmlView, validateAnalystNote, wmlCards, wmlCaption,
   assertKnockoutFair, selectKnockout, knockoutReelCaption,
+  srPopulation, selectLab, labScript, verifyLabScript, labCaption, loadPlayerNames,
 } = require('./igSeries');
 const { validateCaption } = require('./igGuardrails');
 const { runningRecord } = require('./igPackage');
@@ -390,6 +391,166 @@ test('knockout: featured set leads with the least likely winner and always carri
   assert.equal(validateCaption(cap, { mustInclude: ['Save the receipts.'] }).length, 0);
 });
 
+// ── The Lab ──────────────────────────────────────────────────────────────
+// Fixture: twelve players, serve ratings strictly descending a..l, so
+// serve ranks are 1..12 in id order. Return ratings put the hero 'a'
+// last and the elite 'b' first: the Opelka shape (best serve, worst
+// return) with 'l' holding the second split (serve 12, return 3).
+
+const srP = (serve, ret, over = {}) => ({
+  serve: { all: serve, hard: serve, clay: serve, grass: serve },
+  ret: { all: ret, hard: ret, clay: ret, grass: ret },
+  n: 200, ns: { hard: 120, clay: 50, grass: 30 }, ...over,
+});
+const labSr = () => ({
+  generatedAt: '2026-09-01T00:00:00Z',
+  players: {
+    a: srP(1700, 1300), b: srP(1690, 1695), c: srP(1680, 1685), d: srP(1670, 1670),
+    e: srP(1660, 1665), f: srP(1650, 1655), g: srP(1640, 1645), h: srP(1630, 1635),
+    i: srP(1620, 1625), j: srP(1610, 1615), k: srP(1600, 1605), l: srP(1590, 1678),
+  },
+});
+const labNames = new Map([
+  ['a', 'Andy Ace'], ['b', 'Ben Both'], ['c', 'Cal Court'], ['d', 'Dan Draw'],
+  ['e', 'Eli Even'], ['f', 'Fred Fair'], ['g', 'Gus Game'], ['h', 'Hal Hold'],
+  ['i', 'Ian Inside'], ['j', 'Jay Just'], ['k', 'Ken Keen'], ['l', 'Leo Late'],
+]);
+
+test('lab: the extremes pick is the widest rank split, contrast is elite both ways', () => {
+  const sel = selectLab({ sr: labSr(), names: labNames, tour: 'atp', today: DAY });
+  assert.equal(sel.hero.id, 'a');
+  assert.equal(sel.hero.serveRank, 1);
+  assert.equal(sel.hero.retRank, 12);
+  assert.equal(sel.rankGap, 11);
+  assert.equal(sel.ratingGap, 400);
+  assert.equal(sel.mechanic, 'extremes-serve');
+  assert.equal(sel.kind, 'extremes');
+  assert.equal(sel.contrast.id, 'b'); // serve 2 + return 1 = best combined sum
+  assert.equal(sel.field, 12);
+  assert.equal(sel.basis, 'all');
+  assert.equal(sel.mechanicLine, 'Andy Ace owns the best serve and the worst return on file');
+  assert.deepEqual(sel.hookLines.map((l) => l.text), ['ONE MAN OWNS', 'THE BEST SERVE', 'AND THE WORST', 'RETURN IN TENNIS.']);
+  assert.equal(sel.takeaway.headline, 'PRICE HIM AS TWO PLAYERS.');
+  const cap = labCaption({ sel });
+  assert.equal(validateCaption(cap, { mustInclude: ['Follow for tomorrow\'s calls.'] }).length, 0);
+  assert.match(cap, /Andy Ace: serve 1700 \(No\. 1 of 12\), return 1300 \(No\. 12\)/);
+  assert.deepEqual(verifyLabScript(labScript(sel), sel), []);
+});
+
+test('lab: the mirror extreme (worst serve, elite return) reads the other way', () => {
+  const sr = labSr();
+  sr.players.a = srP(1300, 1690); // serve rank 12, return rank 2 (b holds return 1)
+  const sel = selectLab({ sr, names: labNames, tour: 'atp', today: DAY });
+  assert.equal(sel.hero.id, 'a');
+  assert.equal(sel.hero.serveRank, 12);
+  assert.equal(sel.hero.retRank, 2);
+  assert.equal(sel.mechanic, 'extremes-return');
+  assert.equal(sel.mechanicLine, 'Andy Ace owns the weakest serve on file and the No. 2 return');
+  assert.equal(sel.hookLines[1].text, 'THE WORST SERVE');
+});
+
+test('lab: a short-history player is outside the population and shifts nothing', () => {
+  const sr = labSr();
+  sr.players.ghost = srP(1750, 1250, { n: 50 }); // would top serve and bottom return if counted
+  const pop = srPopulation(sr, 'all');
+  assert.equal(pop.field, 12);
+  assert.ok(!pop.entries.some((e) => e.id === 'ghost'));
+  const sel = selectLab({ sr, names: labNames, tour: 'atp', today: DAY });
+  assert.equal(sel.hero.id, 'a');
+  assert.equal(sel.hero.serveRank, 1);
+  assert.equal(sel.field, 12);
+});
+
+test('lab: the no-repeat rule skips a used hero, then a used mechanic family', () => {
+  const byHero = selectLab({
+    sr: labSr(), names: labNames, tour: 'atp', today: DAY,
+    history: [{ date: '2026-08-29', heroId: 'a', mechanic: 'matchup-serve-return', contrastId: 'b', tour: 'atp' }],
+  });
+  assert.equal(byHero.hero.id, 'l'); // second split: serve 12, return 3
+  assert.equal(byHero.mechanic, 'extremes-return');
+  assert.deepEqual(byHero.skips.map((s) => s.heroId), ['a']);
+  const byMechanic = selectLab({
+    sr: labSr(), names: labNames, tour: 'atp', today: DAY,
+    history: [{ date: '2026-08-29', heroId: 'zz', mechanic: 'extremes-serve', contrastId: 'b', tour: 'atp' }],
+  });
+  assert.equal(byMechanic.hero.id, 'l');
+  assert.deepEqual(byMechanic.skips.map((s) => s.heroId), ['a']);
+  const exhausted = selectLab({
+    sr: labSr(), names: labNames, tour: 'atp', today: DAY,
+    history: [
+      { date: '2026-08-22', heroId: 'x1', mechanic: 'extremes-serve', contrastId: 'b', tour: 'atp' },
+      { date: '2026-08-29', heroId: 'x2', mechanic: 'extremes-return', contrastId: 'b', tour: 'atp' },
+    ],
+  });
+  assert.equal(exhausted.empty, true);
+  assert.ok(exhausted.skips.length >= 2);
+});
+
+test('lab: a locked matchup contrast inside the week outranks the extremes', () => {
+  // 25 players: p01 owns the No. 1 serve, p25 the No. 1 return and the
+  // last serve, so the extremes pick is p25 by a mile. The locked match
+  // p01 (serve 1) vs p25 (return 1 is not bottom-10...) - instead p25's
+  // partner check: use p24, whose return is last, against p01's serve.
+  const players = {};
+  for (let i = 1; i <= 25; i++) {
+    const id = `p${String(i).padStart(2, '0')}`;
+    players[id] = srP(1750 - (i - 1) * 10, 1400 + (i - 1) * 8);
+  }
+  players.p25.ret.all = 1750; // p25: serve 25, return 1 (extremes hero on his own)
+  players.p24.ret.all = 1250; // p24: return 25, the bottom of the file
+  const sr = { generatedAt: '2026-09-01T00:00:00Z', players };
+  const names = new Map(Object.keys(players).map((id) => [id, `Player ${id}`]));
+  const locked = {
+    predictions: [{
+      id: 'm1', tour: 'atp', surface: 'hard', event: 'Test Open', date: '2026-09-07T15:00:00Z',
+      p1: 'p01', p2: 'p24', name1: 'Player p01', name2: 'Player p24',
+      favorite: 'p01', favName: 'Player p01', favProb: 0.7, probP1: 0.7, status: 'locked', lockedAt: '2026-09-05T00:00:00Z',
+    }],
+  };
+  const sel = selectLab({ sr, preds: locked, names, tour: 'atp', today: DAY });
+  assert.equal(sel.kind, 'matchup');
+  assert.equal(sel.mechanic, 'matchup-serve-return');
+  assert.equal(sel.hero.id, 'p01');
+  assert.equal(sel.contrast.id, 'p24');
+  assert.equal(sel.match.event, 'Test Open');
+  // A graded row is not a locked prediction; the extremes take over.
+  const graded = { predictions: [{ ...locked.predictions[0], status: 'won', winner: 'p01' }] };
+  const sel2 = selectLab({ sr, preds: graded, names, tour: 'atp', today: DAY });
+  assert.equal(sel2.kind, 'extremes');
+  assert.equal(sel2.hero.id, 'p25');
+  // A locked row outside the 7-day window is not a live contrast either.
+  const far = { predictions: [{ ...locked.predictions[0], date: '2026-09-20T15:00:00Z' }] };
+  const sel3 = selectLab({ sr, preds: far, names, tour: 'atp', today: DAY });
+  assert.equal(sel3.kind, 'extremes');
+});
+
+test('lab: the surface basis needs both featured players deep enough on it', () => {
+  const sr = labSr();
+  sr.players.a.serve.hard = 1650; sr.players.a.ret.hard = 1280;
+  const onHard = selectLab({ sr, names: labNames, tour: 'atp', today: DAY, eventSurface: 'hard' });
+  assert.equal(onHard.basis, 'hard');
+  assert.equal(onHard.hero.serve, 1650);
+  assert.equal(onHard.hero.ret, 1280);
+  const thin = labSr();
+  thin.players.a.serve.hard = 1650;
+  thin.players.b.ns = { hard: 10, clay: 50, grass: 30 }; // the contrast is thin on hard
+  const fallsBack = selectLab({ sr: thin, names: labNames, tour: 'atp', today: DAY, eventSurface: 'hard' });
+  assert.equal(fallsBack.basis, 'all');
+  assert.equal(fallsBack.hero.serve, 1700);
+});
+
+test('lab: holds are named and the script assert catches an invented rating', () => {
+  assert.equal(selectLab({ sr: null, names: labNames, tour: 'atp', today: DAY }), null);
+  assert.equal(selectLab({ sr: { players: {} }, names: labNames, tour: 'atp', today: DAY }), null);
+  const sel = selectLab({ sr: labSr(), names: labNames, tour: 'atp', today: DAY });
+  const script = labScript(sel);
+  assert.deepEqual(verifyLabScript(script, sel), []);
+  const tampered = script.replace('serve rating 1700', 'serve rating 1699');
+  const problems = verifyLabScript(tampered, sel);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /1699/);
+});
+
 // ── Real data (defensive: skip if a refresh rotated the rows away) ───────
 
 test('real data: the Ruud episode and the Nov 11 knockout day', (t) => {
@@ -428,4 +589,34 @@ test('real data: the Ruud episode and the Nov 11 knockout day', (t) => {
     t.skip('the Nov 11 slate no longer matches the pinned episode');
     return;
   }
+});
+
+test('real data: the Lab selection on the current serve and return files', (t) => {
+  // Same skip-on-mismatch rule as the test above: sr-elo.json is
+  // rewritten by the data refresh, so every pinned figure here is a
+  // skip condition. Pinned from the Dec 20, 2026 refresh, the first
+  // files the production Lab generator ran against: the ATP extremes
+  // pick is Svrcina (worst serve on file, No. 7 return) with Sinner as
+  // the elite contrast, and the WTA pick is Korneeva.
+  const dataDir = path.join(__dirname, '..', '..', 'public', 'data');
+  const names = loadPlayerNames(dataDir);
+  const sr = JSON.parse(fs.readFileSync(path.join(dataDir, 'sr-elo.json'), 'utf8'));
+  const sel = selectLab({ sr, names: names.atp, tour: 'atp', today: '2026-12-20' });
+  if (!sel || sel.hero.id !== 'svrci' || sel.hero.serve !== 1465 || sel.hero.ret !== 1558
+    || sel.hero.serveRank !== 119 || sel.hero.retRank !== 7 || sel.contrast.id !== 'sinne') {
+    t.skip('sr-elo.json no longer matches the pinned Lab episode');
+    return;
+  }
+  assert.equal(sel.hero.name, 'Dalibor Svrcina');
+  assert.equal(sel.mechanic, 'extremes-return');
+  assert.equal(sel.field, 119);
+  assert.deepEqual(verifyLabScript(labScript(sel), sel), []);
+  const srW = JSON.parse(fs.readFileSync(path.join(dataDir, 'women', 'sr-elo.json'), 'utf8'));
+  const selW = selectLab({ sr: srW, names: names.wta, tour: 'wta', today: '2026-12-20' });
+  if (!selW || selW.hero.id !== 'korne' || selW.hero.serve !== 1540 || selW.hero.ret !== 1631) {
+    t.skip('women/sr-elo.json no longer matches the pinned Lab episode');
+    return;
+  }
+  assert.equal(selW.hero.name, 'Alina Korneeva');
+  assert.equal(selW.field, 118);
 });

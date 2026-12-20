@@ -732,6 +732,330 @@ function knockoutReelCaption({ sel }) {
   return lines.join('\n\n');
 }
 
+// ── 9 · THE LAB ────────────────────────────────────────────────────────────
+// One mechanic per episode, taught from the serve and return file
+// (spec section 8). Selection is pure: candidates are computed over the
+// players with LAB_MIN_N matches on file, ranked inside that population
+// only, so a short-history player can neither headline an episode nor
+// shift anyone else's rank. The two tours are always selected from
+// their own file on their own scale; nothing here merges them.
+//
+// Candidate families, in priority order: a live matchup contrast (a
+// locked prediction inside the next 7 days pairing a top-10 split with
+// a bottom-10 split) exists only in event weeks, which is exactly when
+// the spec gives it priority; otherwise the extremes lead (the largest
+// serve/return rank gap on file). The contrast player is the matchup
+// opponent for a matchup episode, else the elite-both-ways player
+// (rule c, best combined rank sum). The no-repeat rule walks the
+// ordered candidate list: a candidate whose hero or mechanic family
+// appears in any of the last LAB_NO_REPEAT episodes is skipped, and
+// every skip is recorded for the manifest.
+//
+// Surface basis: when the episode is tied to an event surface (the
+// matchup's own surface, or --event via the CLI) and both featured
+// players carry LAB_SURFACE_MIN_NS matches on that surface, the
+// episode's figures are recomputed on that surface's split inside the
+// surface population; otherwise the basis is 'all' and prints as such.
+
+const LAB_MIN_N = 100;
+const LAB_SURFACE_MIN_NS = 20;
+const LAB_NO_REPEAT = 4;
+const LAB_SURFACES = ['hard', 'clay', 'grass'];
+
+function addDays(day, n) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d) + n * 864e5).toISOString().slice(0, 10);
+}
+
+function srPopulation(sr, basis) {
+  const rows = [];
+  for (const [id, p] of Object.entries(sr?.players || {})) {
+    if (!p || typeof p.n !== 'number' || p.n < LAB_MIN_N) continue;
+    if (basis !== 'all' && !(typeof p.ns?.[basis] === 'number' && p.ns[basis] >= LAB_SURFACE_MIN_NS)) continue;
+    const serve = p.serve?.[basis], ret = p.ret?.[basis];
+    if (typeof serve !== 'number' || typeof ret !== 'number') continue;
+    rows.push({ id, serve, ret, n: p.n });
+  }
+  const rankOf = (key) => {
+    const sorted = [...rows].sort((a, b) => b[key] - a[key] || (a.id < b.id ? -1 : 1));
+    const map = new Map();
+    sorted.forEach((r, i) => {
+      map.set(r.id, i > 0 && sorted[i - 1][key] === r[key] ? map.get(sorted[i - 1].id) : i + 1);
+    });
+    return map;
+  };
+  const serveRank = rankOf('serve'), retRank = rankOf('ret');
+  const median = (vals) => {
+    const s = [...vals].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  };
+  return {
+    field: rows.length,
+    entries: rows.map((r) => ({ ...r, serveRank: serveRank.get(r.id), retRank: retRank.get(r.id) })),
+    medians: rows.length
+      ? { serve: median(rows.map((r) => r.serve)), ret: median(rows.map((r) => r.ret)) }
+      : { serve: null, ret: null },
+    scale: rows.length ? {
+      serveMin: Math.min(...rows.map((r) => r.serve)), serveMax: Math.max(...rows.map((r) => r.serve)),
+      retMin: Math.min(...rows.map((r) => r.ret)), retMax: Math.max(...rows.map((r) => r.ret)),
+    } : null,
+  };
+}
+
+function labExtremes(table) {
+  return table.entries
+    .map((hero) => ({
+      kind: 'extremes', hero, contrast: null,
+      mechanic: hero.serveRank < hero.retRank ? 'extremes-serve' : 'extremes-return',
+      rankGap: Math.abs(hero.serveRank - hero.retRank),
+      ratingGap: Math.abs(hero.serve - hero.ret),
+    }))
+    .filter((c) => c.rankGap > 0)
+    .sort((a, b) => b.rankGap - a.rankGap || b.ratingGap - a.ratingGap || (a.hero.id < b.hero.id ? -1 : 1));
+}
+
+function labMatchups(preds, table, tour, today) {
+  if (!preds || !today) return [];
+  const byId = new Map(table.entries.map((e) => [e.id, e]));
+  const field = table.field;
+  const lastDay = addDays(today, 7);
+  const out = [];
+  for (const p of preds.predictions || []) {
+    if (p.tour !== tour || p.status !== 'locked' || p.winner != null) continue;
+    const day = eventDay(p.date);
+    if (!day || day < today || day > lastDay) continue;
+    const a = byId.get(p.p1), b = byId.get(p.p2);
+    if (!a || !b) continue;
+    const orientations = [
+      { hero: a, opp: b, heroKey: 'serveRank', oppKey: 'retRank', mechanic: 'matchup-serve-return' },
+      { hero: b, opp: a, heroKey: 'serveRank', oppKey: 'retRank', mechanic: 'matchup-serve-return' },
+      { hero: a, opp: b, heroKey: 'retRank', oppKey: 'serveRank', mechanic: 'matchup-return-serve' },
+      { hero: b, opp: a, heroKey: 'retRank', oppKey: 'serveRank', mechanic: 'matchup-return-serve' },
+    ];
+    for (const o of orientations) {
+      if (o.hero[o.heroKey] <= 10 && o.opp[o.oppKey] > field - 10) {
+        out.push({
+          kind: 'matchup', mechanic: o.mechanic, hero: o.hero, contrast: o.opp,
+          extremity: o.hero[o.heroKey] + (field + 1 - o.opp[o.oppKey]),
+          match: { id: p.id, event: p.event, date: day, surface: p.surface || null },
+        });
+      }
+    }
+  }
+  out.sort((x, y) => x.extremity - y.extremity
+    || String(x.match.date).localeCompare(String(y.match.date))
+    || (x.hero.id < y.hero.id ? -1 : 1));
+  const seen = new Set();
+  return out.filter((c) => (seen.has(c.match.id) ? false : (seen.add(c.match.id), true)));
+}
+
+function labElite(table, excludeId) {
+  return [...table.entries]
+    .filter((e) => e.id !== excludeId)
+    .sort((a, b) => (a.serveRank + a.retRank) - (b.serveRank + b.retRank)
+      || b.serve - a.serve || (a.id < b.id ? -1 : 1))[0] || null;
+}
+
+function selectLab({ sr, preds = null, names = new Map(), history = [], tour = 'atp', today = null, eventSurface = null } = {}) {
+  if (!sr || !sr.players || !Object.keys(sr.players).length) return null;
+  const allTable = srPopulation(sr, 'all');
+  if (!allTable.field) return null;
+  const recent = (history || []).slice(-LAB_NO_REPEAT);
+  const usedHeroes = new Set(recent.map((e) => e.heroId));
+  const usedMechanics = new Set(recent.map((e) => e.mechanic));
+  const ordered = [...labMatchups(preds, allTable, tour, today), ...labExtremes(allTable)];
+  const skips = [];
+  let pick = null;
+  for (const c of ordered) {
+    if (usedHeroes.has(c.hero.id) || usedMechanics.has(c.mechanic)) {
+      skips.push({ code: 'lab-repeat-skip', heroId: c.hero.id, mechanic: c.mechanic });
+      continue;
+    }
+    pick = c;
+    break;
+  }
+  if (!pick) return { tour, empty: true, skips, field: allTable.field };
+  let contrast = pick.kind === 'matchup' ? pick.contrast : labElite(allTable, pick.hero.id);
+  if (!contrast) return { tour, empty: true, skips, field: allTable.field };
+  // Surface basis: recompute the featured pair's figures on the event
+  // surface when both carry enough matches there; the hero and the
+  // mechanic were chosen on the all-surfaces file and do not change.
+  let basis = 'all';
+  let table = allTable;
+  const surface = pick.kind === 'matchup' ? pick.match.surface : eventSurface;
+  if (surface && LAB_SURFACES.includes(surface)) {
+    const sTable = srPopulation(sr, surface);
+    const heroS = sTable.entries.find((e) => e.id === pick.hero.id);
+    const contrastS = sTable.entries.find((e) => e.id === contrast.id);
+    if (heroS && contrastS) {
+      basis = surface;
+      table = sTable;
+      pick = { ...pick, hero: heroS };
+      contrast = contrastS;
+    }
+  }
+  const view = (e) => ({
+    id: e.id, name: names?.get(e.id) || e.id,
+    serve: e.serve, ret: e.ret, serveRank: e.serveRank, retRank: e.retRank, n: e.n,
+  });
+  const sel = {
+    tour, basis, kind: pick.kind, mechanic: pick.mechanic,
+    hero: view(pick.hero), contrast: view(contrast),
+    contrastKind: pick.kind === 'matchup' ? 'matchup' : 'elite',
+    field: table.field, medians: table.medians, scale: table.scale,
+    rankGap: Math.abs(pick.hero.serveRank - pick.hero.retRank),
+    ratingGap: Math.abs(pick.hero.serve - pick.hero.ret),
+    match: pick.kind === 'matchup' ? pick.match : null,
+    generatedAt: sr.generatedAt || null,
+    skips,
+  };
+  sel.hookLines = labHookLines(sel);
+  sel.mechanicLine = labMechanicLine(sel);
+  sel.takeaway = labTakeaway(sel);
+  return sel;
+}
+
+function labHookLines(sel) {
+  const { hero, field } = sel;
+  const sR = hero.serveRank, rR = hero.retRank, N = field;
+  const L = (text, tone) => ({ text, tone });
+  if (sel.kind === 'matchup') {
+    return sel.mechanic === 'matchup-serve-return'
+      ? [L('A TOP-10 SERVE', 'volt'), L('MEETS A BOTTOM-10', 'white'), L('RETURN THIS WEEK.', 'pink')]
+      : [L('A TOP-10 RETURN', 'volt'), L('MEETS A BOTTOM-10', 'white'), L('SERVE THIS WEEK.', 'pink')];
+  }
+  const one = sel.tour === 'wta' ? 'ONE WOMAN OWNS' : 'ONE MAN OWNS';
+  if (sR === 1 && rR === N) return [L(one, 'white'), L('THE BEST SERVE', 'volt'), L('AND THE WORST', 'white'), L('RETURN IN TENNIS.', 'pink')];
+  if (sR === N && rR === 1) return [L(one, 'white'), L('THE WORST SERVE', 'pink'), L('AND THE BEST', 'white'), L('RETURN IN TENNIS.', 'volt')];
+  if (sR === N) return [L(one, 'white'), L('THE WORST SERVE', 'pink'), L(`AND THE NO. ${rR}`, 'white'), L('RETURN ON FILE.', 'volt')];
+  if (rR === N) return [L(one, 'white'), L('THE WORST RETURN', 'pink'), L(`AND THE NO. ${sR}`, 'white'), L('SERVE ON FILE.', 'volt')];
+  if (sR === 1) return [L(one, 'white'), L('THE BEST SERVE', 'volt'), L(`AND THE NO. ${rR}`, 'white'), L('RETURN ON FILE.', 'pink')];
+  if (rR === 1) return [L(one, 'white'), L('THE BEST RETURN', 'volt'), L(`AND THE NO. ${sR}`, 'white'), L('SERVE ON FILE.', 'pink')];
+  return [L('THE WIDEST SPLIT', 'volt'), L('ON FILE:', 'white'), L(`NO. ${sR} SERVE,`, 'white'), L(`NO. ${rR} RETURN.`, 'pink')];
+}
+
+function labMechanicLine(sel) {
+  const { hero, contrast, field } = sel;
+  const sR = hero.serveRank, rR = hero.retRank, N = field;
+  if (sel.kind === 'matchup') {
+    return sel.mechanic === 'matchup-serve-return'
+      ? `${hero.name} takes the No. ${sR} serve on file into a live match this week, against the No. ${contrast.retRank} return of ${contrast.name}`
+      : `${hero.name} takes the No. ${rR} return on file into a live match this week, against the No. ${contrast.serveRank} serve of ${contrast.name}`;
+  }
+  if (sR === 1 && rR === N) return `${hero.name} owns the best serve and the worst return on file`;
+  if (sR === N && rR === 1) return `${hero.name} owns the worst serve and the best return on file`;
+  if (sR === N) return `${hero.name} owns the weakest serve on file and the No. ${rR} return`;
+  if (rR === N) return `${hero.name} owns the weakest return on file and the No. ${sR} serve`;
+  if (sR === 1) return `${hero.name} owns the best serve on file and the No. ${rR} return`;
+  if (rR === 1) return `${hero.name} owns the best return on file and the No. ${sR} serve`;
+  return `${hero.name} carries the widest serve and return split on file, No. ${sR} serving and No. ${rR} returning`;
+}
+
+function labTakeaway(sel) {
+  const { hero, contrast, field } = sel;
+  if (sel.kind === 'matchup') {
+    return {
+      headline: 'ONE MATCH. TWO EXTREMES.',
+      blackLine: 'AND IT IS LIVE THIS WEEK.',
+      bigLines: [
+        { text: `${lastName(hero.name).toUpperCase()} MEETS`, tone: 'white' },
+        { text: `${lastName(contrast.name).toUpperCase()} NEXT.`, tone: 'volt' },
+      ],
+      body: [
+        `${sel.match.event}, ${dayLong(sel.match.date)}.`,
+        'The split is the story of this match.',
+      ],
+    };
+  }
+  const servePart = hero.serveRank === 1 ? 'the top server'
+    : hero.serveRank === field ? 'the weakest server on tour' : `a No. ${hero.serveRank} server`;
+  const retPart = hero.retRank === 1 ? 'the top returner'
+    : hero.retRank === field ? 'the weakest returner on tour' : `a No. ${hero.retRank} returner`;
+  return {
+    headline: sel.tour === 'wta' ? 'PRICE HER AS TWO PLAYERS.' : 'PRICE HIM AS TWO PLAYERS.',
+    blackLine: 'THE ELITE PROFILE IS BOTH.',
+    bigLines: [
+      { text: `${lastName(hero.name).toUpperCase()} IS`, tone: 'white' },
+      { text: 'ONLY ONE.', tone: 'pink' },
+    ],
+    body: [
+      `${servePart} and ${retPart},`,
+      'in the same match. That is the whole scouting report.',
+    ],
+  };
+}
+
+/**
+ * The episode script (spec section 8): written before rendering, and
+ * the approval surface for the words. Every figure in it comes from the
+ * selection; the renderer never reads this text back.
+ */
+function labScript(sel) {
+  const basisLine = sel.basis === 'all' ? 'ALL SURFACES' : `${sel.basis.toUpperCase()} COURT`;
+  const stamp = sel.generatedAt ? eventDay(sel.generatedAt) : null;
+  const lines = [
+    `# The Lab - ${sel.hero.name} (${sel.tour.toUpperCase()})`,
+    '',
+    `Source: SMASH sr-elo${stamp ? `, generated ${stamp}` : ''}. Basis: ${basisLine}. Field: ${sel.field} players rated.`,
+    'Ratings are SMASH model internals, framed as our serve and return ratings, never as official statistics.',
+    '',
+    '## Beat 1, the hook',
+    '',
+    ...sel.hookLines.map((l) => l.text),
+    '',
+    '## Beat 2, the numbers',
+    '',
+    `${sel.hero.name}: our serve rating ${sel.hero.serve} (No. ${sel.hero.serveRank} of ${sel.field}), our return rating ${sel.hero.ret} (No. ${sel.hero.retRank} of ${sel.field}).`,
+    `Tour medians on this basis: serve ${Math.round(sel.medians.serve)}, return ${Math.round(sel.medians.ret)}. The split is ${sel.ratingGap} points between the two ratings, a rank gap of ${sel.rankGap}.`,
+    ...(sel.match ? [`The matchup: ${sel.match.event}, ${dayLong(sel.match.date)}, against ${sel.contrast.name}.`] : []),
+    '',
+    '## Beat 3, the takeaway',
+    '',
+    `${sel.contrast.name}: serve ${sel.contrast.serve} (No. ${sel.contrast.serveRank}), return ${sel.contrast.ret} (No. ${sel.contrast.retRank}).`,
+    sel.takeaway.headline,
+    ...sel.takeaway.body,
+    '',
+    'Every figure above is emitted by the selection from the sr-elo file; the renderer reads the selection, never this text.',
+  ];
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * The script assert (spec section 8): every rating-range figure in the
+ * script must be one of the selection's verified ratings. Integers
+ * outside the file's rating range (years, small counts, ranks) are not
+ * ratings and are ignored.
+ */
+function verifyLabScript(text, sel) {
+  const ok = new Set([
+    sel.hero.serve, sel.hero.ret, sel.contrast.serve, sel.contrast.ret,
+    Math.round(sel.medians.serve), Math.round(sel.medians.ret),
+  ]);
+  const lo = Math.min(sel.scale.serveMin, sel.scale.retMin) - 50;
+  const hi = Math.max(sel.scale.serveMax, sel.scale.retMax) + 50;
+  const problems = [];
+  for (const tok of String(text).match(/\d+/g) || []) {
+    const v = Number(tok);
+    if (v >= 1000 && v >= lo && v <= hi && !ok.has(v)) {
+      problems.push(`script figure ${v} is not a verified rating from the selection`);
+    }
+  }
+  return problems;
+}
+
+function labCaption({ sel }) {
+  const h = sel.hero, c = sel.contrast;
+  const closerSentence = sel.takeaway.headline.toLowerCase().replace(/(^\w|\.\s+\w)/g, (m) => m.toUpperCase());
+  const lines = [
+    `The Lab: ${sel.mechanicLine}.`,
+    `${h.name}: serve ${h.serve} (No. ${h.serveRank} of ${sel.field}), return ${h.ret} (No. ${h.retRank}). ${c.name}: serve ${c.serve}, return ${c.ret}.`,
+    `${closerSentence} One idea per Lab, always from our own numbers, always checkable on the site.`,
+    'Follow for tomorrow\'s calls.',
+  ];
+  return lines.join('\n\n');
+}
+
 module.exports = {
   pct, pts, lastName, nextDay, loadPlayerNames,
   selectRisers, risersCaption, risersX,
@@ -742,4 +1066,6 @@ module.exports = {
   selectNoCall, noCallCaption, noCallX,
   wmlCandidates, wmlView, validateAnalystNote, wmlCards, wmlCaption, parseSets,
   knockoutView, assertKnockoutFair, selectKnockout, knockoutReelCaption, h2hBase, rivalryFallback,
+  LAB_MIN_N, LAB_SURFACE_MIN_NS, LAB_NO_REPEAT, srPopulation, labExtremes, labMatchups, labElite,
+  selectLab, labHookLines, labMechanicLine, labTakeaway, labScript, verifyLabScript, labCaption,
 };
