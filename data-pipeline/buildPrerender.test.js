@@ -78,3 +78,40 @@ test('stampPage replaces title, description, og tags and fills #root', () => {
   assert.match(out, /\/assets\/index-abc\.js/); // bundle tag survives for hydration
   assert.ok(!out.includes('Generic shell description.'));
 });
+
+const { cleanEventName, topRivalryPairs, rivalryTitle, eventTitle } = require('./buildPrerender');
+
+test('cleanEventName follows the app rule, aliases included', () => {
+  // The app resolves /event/<slug> against these names; the pre-render
+  // set and the sitemap must enumerate the same ones or the stamped page
+  // and the URL disagree.
+  assert.equal(cleanEventName('National Bank Open'), 'Canada');
+  assert.equal(cleanEventName('Cincinnati Open'), 'Cincinnati');
+  assert.equal(cleanEventName('Wimbledon - London'), 'Wimbledon');
+  assert.equal(cleanEventName('The HSBC Championships'), 'HSBC Championships');
+  assert.equal(cleanEventName('Monte-Carlo Rolex Masters'), 'Monte-Carlo Rolex Masters');
+  assert.equal(cleanEventName(''), '');
+  assert.equal(cleanEventName(null), '');
+});
+
+test('topRivalryPairs applies the sitemap rule: 3+ meetings, ranked, capped', () => {
+  const roster = [
+    { id: 'a', name: 'Ann A', us_seed: '1' },
+    { id: 'b', name: 'Bob B', us_seed: '2' },
+    { id: 'c', name: 'Cat C', us_seed: '3' },
+    { id: 'd', name: 'Dan D', us_seed: '4' },
+  ];
+  const h2h = {
+    a_b: { winsA: 9, winsB: 7 },   // 16 meetings, top ranks: first
+    c_d: { winsA: 2, winsB: 1 },   // 3 meetings: in
+    a_c: { winsA: 1, winsB: 1 },   // 2 meetings: out
+    a_z: { winsA: 5, winsB: 5 },   // z not on the roster: out
+  };
+  const pairs = topRivalryPairs(h2h, roster);
+  assert.deepEqual(pairs.map((p) => p.slug), ['ann-a-vs-bob-b', 'cat-c-vs-dan-d']);
+});
+
+test('rivalry and event titles mirror the pages they stamp', () => {
+  assert.equal(rivalryTitle({ name: 'Ann A' }, { name: 'Bob B' }), 'Ann A vs Bob B: H2H Record & Prediction | Smash');
+  assert.equal(eventTitle('Wimbledon'), 'Wimbledon Predictions, Graded | Smash');
+});

@@ -62,14 +62,15 @@ function main() {
 
   // ── Static routes (mirrors src/App.js; skips /admin, redirects, and the
   // legal fine-print pages /terms /privacy /disclaimer).
-  const FRESH = new Set(['/', '/today', '/risk', '/track-record', '/digests',
+  const FRESH = new Set(['/', '/today', '/title-odds', '/track-record', '/digests',
   '/edge', '/season', '/form']); // regenerated every data refresh
   const staticRoutes = [
     '/',
     '/today',
-    // The Risk Lab. /parlay still answers, for links already published,
-    // but only one of the two belongs in a sitemap.
-    '/risk',
+    // The title race's own page (Dec 2026). The staking page it replaced
+    // in the nav (/risk, née /parlay) is retired and redirects to the
+    // Ledger, so neither of its URLs belongs here.
+    '/title-odds',
     '/track-record',
     // The digest archive: a new edition lands on every refresh.
     '/digests',
@@ -138,10 +139,11 @@ function main() {
     console.log(`Added ${seen.size} match pages from ${preds.length} predictions.`);
   }
 
-  // ── Rivalry pages: the hub plus the top pairings per tour (3+ meetings,
-  // ranked by meetings and combined ranking - the SAME rule
-  // src/pages/Rivalries.js uses, so the sitemap and the board agree).
-  urls.push({ loc: `${SITE}/rivalries`, lastmod: today });
+  // ── Rivalry pages: the top pairings per tour (3+ meetings, ranked by
+  // meetings and combined ranking - the SAME rule src/pages/Rivalries.js
+  // uses, so the sitemap and the board agree). The /rivalries hub itself
+  // is a redirect to /compare and is NOT listed: a sitemap entry should
+  // name the page that owns the content, and /compare is already here.
   const TOP_RIVALRIES = 25;
   for (const { tour, file } of rosters) {
     const h2h = readJson(path.join(DATA, tour === 'wta' ? 'women' : '', 'h2h.json')) || {};
@@ -167,10 +169,23 @@ function main() {
 
   // ── Event pages: one per tournament with a meaningful graded sample in
   // the ledger (40+ matches keeps out one-day exhibitions and thin labels).
+  // Names are cleaned with the APP's rule (src/utils/eventName.js,
+  // aliases included), because the app resolves /event/<slug> against
+  // cleaned names: under the old suffix-only cleaning this sitemap
+  // listed /event/national-bank-open and /event/cincinnati-open, which
+  // the app cannot resolve (it knows those events as Canada and
+  // Cincinnati) - URLs that rendered "no graded matches" to everyone.
   try {
     const track = readJson(path.join(DATA, 'track_record.json'));
     const counts = new Map();
-    const cleanEvent = (n) => String(n || '').replace(/\s+-\s+.*$/, '').replace(/^The\s+/i, '').trim();
+    const EVENT_ALIASES = new Map([
+      ['National Bank Open', 'Canada'],
+      ['Cincinnati Open', 'Cincinnati'],
+    ]);
+    const cleanEvent = (n) => {
+      const cut = String(n || '').replace(/\s+-\s+.*$/, '').replace(/^The\s+/i, '').trim();
+      return EVENT_ALIASES.get(cut) || cut;
+    };
     for (const m of track?.matches || []) {
       const ev = cleanEvent(m.event);
       if (ev) counts.set(ev, (counts.get(ev) || 0) + 1);
