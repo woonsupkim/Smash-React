@@ -10,8 +10,8 @@ ON COURT TODAY
 THE MONEY QUESTION: nothing worth staking today. https://smash-react.vercel.app/risk
 
 COMING UP: 29 days to the Australian Open (hard)
-  ATP: Jannik Sinner 37% (+3), Carlos Alcaraz 24% (+3), Alexander Zverev 7% (-1)
-  WTA: Elena Rybakina 27% (+2), Mirra Andreeva 17% (+1), Aryna Sabalenka 15% (+3)
+  ATP: Jannik Sinner 39% (+5), Carlos Alcaraz 23% (+2), Alexander Zverev 6% (-2)
+  WTA: Elena Rybakina 27% (+3), Mirra Andreeva 18% (+3), Aryna Sabalenka 14% (+2)
   https://smash-react.vercel.app/draw
 
 SEASON: 75% (2,093 of 2,784)

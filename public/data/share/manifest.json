@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T16:03:48.516Z",
+  "generatedAt": "2026-12-20T16:22:37.654Z",
   "seasonN": 2784,
   "lastStreak": {
     "key": "wta|hard",
@@ -18,18 +18,18 @@
       "type": "title-odds",
       "format": "square",
       "category": "contender",
-      "caption": "Australian Open ATP title odds today: Sinner 37%, Alcaraz 24%, Zverev 7%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
+      "caption": "Australian Open ATP title odds today: Sinner 39%, Alcaraz 23%, Zverev 6%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
       "order": 1,
-      "alt": "Australian Open ATP title odds today: Sinner 37%, Alcaraz 24%, Zverev 7%."
+      "alt": "Australian Open ATP title odds today: Sinner 39%, Alcaraz 23%, Zverev 6%."
     },
     {
       "file": "title-odds-wta.png",
       "type": "title-odds",
       "format": "square",
       "category": "contender",
-      "caption": "Australian Open WTA title odds today: Rybakina 27%, Andreeva 17%, Sabalenka 15%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
+      "caption": "Australian Open WTA title odds today: Rybakina 27%, Andreeva 18%, Sabalenka 14%. The whole draw, simulated 2,000 times, updated daily. #tennis #atp #wta #tennisprediction",
       "order": 2,
-      "alt": "Australian Open WTA title odds today: Rybakina 27%, Andreeva 17%, Sabalenka 15%."
+      "alt": "Australian Open WTA title odds today: Rybakina 27%, Andreeva 18%, Sabalenka 14%."
     },
     {
       "file": "results.png",
@@ -113,21 +113,12 @@
       "alt": "Weekly recap carousel closer."
     },
     {
-      "file": "milestone.png",
-      "type": "milestone",
-      "format": "square",
-      "category": "moments",
-      "caption": "2,750 matches graded in public - season benchmark 75%, zero deletions. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
-      "order": 8,
-      "alt": "2,750 matches graded in public - season benchmark 75%, zero deletions."
-    },
-    {
       "file": "edge-dollar.png",
       "type": "edge-dollar-test",
       "format": "square",
       "category": "moments",
       "caption": "The $10 test: $10 on each side of every one of the 130 matches where we and the betting market picked different winners. Our picks: +$744. Their own favorites: -$615. Same matches, different prices - a split puts us on the longer ticket. Hypothetical, settled at the price stamped before play, not betting advice. Every split graded: https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
-      "order": 9,
+      "order": 8,
       "alt": "The $1 test card: flat-stake payout of our picks versus the market's on 130 disagreements."
     },
     {
@@ -136,7 +127,7 @@
       "format": "square",
       "category": "moments",
       "caption": "We disagreed with the market on Parry vs Mertens at the Abierto GNP Seguros - and the model was right. Both calls graded in public, like every split this season: https://smash-react.vercel.app/edge #tennis #atp #wta #tennisprediction",
-      "order": 10,
+      "order": 9,
       "alt": "Edge split card: our call versus the market's on Diane Parry vs Elise Mertens, graded."
     },
     {
@@ -145,7 +136,7 @@
       "format": "square",
       "category": "moments",
       "caption": "The scoreboard: SMASH vs the market across 4,285 priced matches this season. Log loss 0.6011 to 0.6145 overall - dead even on the ATP, ahead on the WTA, and the gap widens when we disagree. Lock-time odds, graded in public. https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
-      "order": 11,
+      "order": 10,
       "alt": "Season scoreboard card: SMASH vs market log loss, overall and by tour."
     },
     {
@@ -154,7 +145,7 @@
       "format": "square",
       "category": "draw",
       "caption": "Bracket pools are live: build your bracket, lock it, and race your friends - our model enters every pool. Beat the house if you can. #tennis #atp #wta #tennisprediction",
-      "order": 12,
+      "order": 11,
       "alt": "Bracket pools are live: build your bracket, lock it, and race your friends - our model enters every pool."
     },
     {
@@ -163,7 +154,7 @@
       "format": "square",
       "category": "moments",
       "caption": "Hottest racket on the ATP right now: Carlos Alcaraz, 10-0 in recent matches. Their full page: https://smash-react.vercel.app/player/atp/alcar #tennis #atp #wta #tennisprediction",
-      "order": 13,
+      "order": 12,
       "alt": "Hottest racket on the ATP right now: Carlos Alcaraz, 10-0 in recent matches."
     },
     {
@@ -172,7 +163,7 @@
       "format": "square",
       "category": "moments",
       "caption": "Hottest racket on the WTA right now: Elena Rybakina, 9-1 in recent matches. Their full page: https://smash-react.vercel.app/player/wta/rybak #tennis #atp #wta #tennisprediction",
-      "order": 14,
+      "order": 13,
       "alt": "Hottest racket on the WTA right now: Elena Rybakina, 9-1 in recent matches."
     },
     {
@@ -181,7 +172,7 @@
       "format": "square",
       "category": "hype",
       "caption": "29 days until the Australian Open. Picks live the moment the draw drops - every one locked before play and graded in public. #tennis #atp #wta #tennisprediction",
-      "order": 15,
+      "order": 14,
       "alt": "29 days until the Australian Open."
     },
     {
@@ -190,7 +181,7 @@
       "format": "square",
       "category": "hype",
       "caption": "The Australian Open is played on hard - and hard is where we've graded 1824 matches this season. ATP 75% · WTA 76% (season benchmark). https://smash-react.vercel.app/track-record #tennis #atp #wta #tennisprediction",
-      "order": 16,
+      "order": 15,
       "alt": "The Australian Open is played on hard - and hard is where we've graded 1824 matches this season."
     },
     {
@@ -199,7 +190,7 @@
       "format": "square",
       "category": "hype",
       "caption": "The Australian Open is on hard, and hard is where we call the least. Our ATP hard cutoff is 61% - the highest we set - because that is where the model has been least reliable. 836 matches cleared it this season and we called 75% of them right. Fewer calls, better ones. https://smash-react.vercel.app/methodology #tennis #atp #wta #tennisprediction",
-      "order": 17,
+      "order": 16,
       "alt": "Our ATP hard cutoff is 61%, the highest of any surface."
     },
     {
@@ -208,7 +199,7 @@
       "format": "square",
       "category": "hype",
       "caption": "Projected Australian Open ATP favorites from today's rankings - re-priced with every refresh until the draw drops. https://smash-react.vercel.app/draw #tennis #atp #wta #tennisprediction",
-      "order": 18,
+      "order": 17,
       "alt": "Projected Australian Open ATP favorites from today's rankings - re-priced with every refresh until the draw drops."
     },
     {
@@ -217,7 +208,7 @@
       "format": "square",
       "category": "hype",
       "caption": "Projected Australian Open WTA favorites from today's rankings - re-priced with every refresh until the draw drops. https://smash-react.vercel.app/draw #tennis #atp #wta #tennisprediction",
-      "order": 19,
+      "order": 18,
       "alt": "Projected Australian Open WTA favorites from today's rankings - re-priced with every refresh until the draw drops."
     },
     {
@@ -226,7 +217,7 @@
       "format": "story",
       "category": "hype",
       "caption": "29 days to the Australian Open. The model is warming up - picks the moment the draw drops. #tennis #atp #wta #tennisprediction",
-      "order": 20,
+      "order": 19,
       "alt": "29 days to the Australian Open."
     },
     {
