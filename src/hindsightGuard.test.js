@@ -87,6 +87,8 @@ describe('the hindsight guard', () => {
     const backtest = JSON.parse(read('src/data/planBacktest.json'));
     expect(backtest.source).toMatch(/resimulated/i);
     expect(backtest.caveat).toMatch(/upper bound/i);
-    expect(read('src/components/StakingPlan.js')).toMatch(/upper bound/i);
+    // The StakingPlan component that also carried the caveat was retired
+    // with the staking page in Dec 2026; the JSON is the surviving
+    // publication of the number, so its caveat is what stays pinned.
   });
 });

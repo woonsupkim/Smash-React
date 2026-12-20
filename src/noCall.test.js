@@ -180,12 +180,15 @@ describe('the staking universe is calls only', () => {
     expect(src).toMatch(/\(d\.predictions \|\| \[\]\)\.filter\(\(p\) => !ledgerNoCall\(p\)\)/);
   });
 
-  it('the builder and the risk lab load the card from that one place', () => {
-    // They used to be two pages with two copies of the same forty lines, which
-    // is two chances to price different populations on the same day.
-    const src = read('src/pages/Parlay.js');
-    expect(src).toMatch(/useTodayCard/);
-    expect(src).not.toMatch(/d\.predictions/);
+  it('the staking page is retired, and its URLs land on the ledger', () => {
+    // This pin used to hold the builder and the risk lab to the one shared
+    // card loader. The page itself was retired in Dec 2026 (money
+    // collateral retirement): what remains to guard is that it stays gone
+    // and that the URLs it was linked by land on the record instead.
+    const src = read('src/App.js');
+    expect(src).not.toMatch(/pages\/Parlay/);
+    expect(src).toMatch(/path="\/risk" element=\{<Navigate to="\/track-record"/);
+    expect(src).toMatch(/path="\/parlay" element=\{<Navigate to="\/track-record"/);
   });
 
   it('plan settlement excludes them at the shared seam', () => {

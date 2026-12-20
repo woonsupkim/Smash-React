@@ -24,11 +24,11 @@ export const CANONICAL_ALIASES = {
   '/women/track-record': '/track-record',
   '/women/methodology': '/methodology',
   '/women/draw': '/draw',
-  // The Risk Lab answers on both URLs: /parlay is what the page was called
-  // for its whole life and is still linked from old share assets and sent
-  // digests, so it must keep resolving - but only one of the two should be
-  // indexed, and the sitemap already names /risk.
-  '/parlay': '/risk',
+  // The staking page is retired: /risk and /parlay both redirect to the
+  // Ledger now, and the canonical names the destination so nothing that
+  // still resolves the old URLs treats them as their own page.
+  '/parlay': '/track-record',
+  '/risk': '/track-record',
 };
 
 // The query string is dropped on purpose. `?surface=hard` picks a view of the
