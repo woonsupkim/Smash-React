@@ -69,6 +69,7 @@
     "build-title-odds": "node data-pipeline/buildTitleOdds.js",
     "build-daily-scorecard": "node data-pipeline/buildDailyScorecard.js",
     "build-share-assets": "node data-pipeline/buildShareAssets.js",
+    "build-ig-package": "node data-pipeline/buildIgPackage.js",
     "build-market-scoreboard": "node data-pipeline/buildMarketScoreboard.js",
     "build-motion-assets": "node data-pipeline/buildMotionAssets.js",
     "build-sitemap": "node data-pipeline/buildSitemap.js",

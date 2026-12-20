@@ -58,6 +58,13 @@
  *
  * manifest.json lists every asset with format, category, and a ready caption.
  *
+ * IG CAROUSELS: the portrait (1080x1350) carousel-native layouts for the
+ * three daily pillars (calls / receipts / the edge) live at the bottom of
+ * this file (igCallsCover, igMatchCard, igReceiptsCover, igReceiptCard,
+ * igRecordCloser, igScoreboardCard, igOddsMovementCard). They are driven
+ * by buildIgPackage.js, not by the daily run() - see that script and
+ * lib/igPackage.js for selection, captions, and guardrails.
+ *
  * Requires sharp (installed on the fly in CI; a local file lock prevents
  * adding it to package.json). Fonts: Barlow Condensed / Arial Narrow /
  * DejaVu Sans Condensed (CI installs fonts-dejavu-extra), else plain
@@ -644,6 +651,33 @@ async function renderOn(file, bgBuf, composites) {
   const grain = { input: await grainTile(), tile: true, blend: 'overlay' };
   await sharp(bgBuf).composite([...composites, grain]).png({ compressionLevel: 9 }).toFile(path.join(OUT, file));
   console.log('  wrote', file);
+}
+
+// Path-addressed twins of render/renderOn for the IG package generator
+// (buildIgPackage.js), which assembles dated packages outside the share
+// folder. Same grain, same supersampling, absolute destination.
+async function renderTo(absPath, baseSvg, composites = []) {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  const grain = { input: await grainTile(), tile: true, blend: 'overlay' };
+  if (!composites.length) {
+    const m = baseSvg.match(/width="(\d+)" height="(\d+)"/);
+    const w = m ? +m[1] : SQ, h = m ? +m[2] : SQ;
+    await sharp(Buffer.from(baseSvg), { density: 144 })
+      .resize(w, h)
+      .composite([grain])
+      .png({ compressionLevel: 9 })
+      .toFile(absPath);
+  } else {
+    await sharp(Buffer.from(baseSvg)).composite([...composites, grain]).png({ compressionLevel: 9 }).toFile(absPath);
+  }
+  console.log('  wrote', absPath);
+}
+
+async function renderOnTo(absPath, bgBuf, composites) {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  const grain = { input: await grainTile(), tile: true, blend: 'overlay' };
+  await sharp(bgBuf).composite([...composites, grain]).png({ compressionLevel: 9 }).toFile(absPath);
+  console.log('  wrote', absPath);
 }
 
 // Shared scrim + brand for photo cards (transparent overlay on the stadium).
@@ -2076,6 +2110,287 @@ async function bannerWide(sc, file) {
   await render(file, base);
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// IG CAROUSELS: carousel-native layouts for the three daily pillars
+// (upgrade plan section 3). The standalone cards above are one idea each;
+// a carousel is a SEQUENCE - a hook cover, one idea per card with a page
+// marker, and a branded closer carrying the running record and the one
+// action the pillar asks for. All portrait 1080x1350 (the 4:5 feed
+// format), all in the same stage/mast/bar system as the square kit.
+//
+// These functions are driven by buildIgPackage.js, which assembles a
+// dated package (PNGs in posting order + caption drafts) for approval.
+// They take absolute output paths and render through renderTo/renderOnTo;
+// the daily run() below does not call them. Copy discipline is the
+// generator's templates plus lib/igGuardrails: probabilities only, no
+// prices, no stake or certainty language anywhere on these cards.
+// ════════════════════════════════════════════════════════════════════════════
+
+const igTagSvg = (tag, a) => (tag
+  ? T('black', tag.toUpperCase(), PT_W / 2, 152, 23, { anchor: 'middle', fill: '#ff2e7e', tracking: 3 }).svg
+  : '');
+
+// CALLS cover: the hook. What the day holds, the record it answers to,
+// and the swipe instruction - nothing else earns the first slide.
+async function igCallsCover({ out, eventLabel, dateLabel, line1 = "TODAY'S", line2 = 'CALLS', nCalls, nSplits = 0, pill, tag = null }) {
+  const a = paletteFor(eventLabel, 'calls');
+  const hs = Math.min(212, fitT('anton', line1, 212, PT_W - 120), fitT('anton', line2, 212, PT_W - 120));
+  const glow = T('anton', line2, 60, 430 + hs, hs, { fill: a.key });
+  const subTxt = `${nCalls} match${nCalls === 1 ? '' : 'es'}, locked before a ball was struck${nSplits ? ` · ${nSplits} split${nSplits === 1 ? '' : 's'} with the market` : ''}`;
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+  ${sStage(a, PT_W, PT_H, { ghost: line2 })}
+  ${igMast(PT_W, eventLabel, a)}
+  ${igTagSvg(tag, a)}
+  ${T('bebas', `THE PICKS ARE IN · ${dateLabel.toUpperCase()}`, 62, 330, 44, { fill: a.sub, tracking: 6 }).svg}
+  ${T('anton', line1, 60, 430 + hs, hs, { fill: C_WHITE }).svg}
+  <g filter="url(#glow)" opacity="0.55">${glow.svg}</g>
+  ${T('anton', line2, 60, 430 + hs * 2, hs, { fill: a.key, skew: -7 }).svg}
+  ${T('body', subTxt, 64, 430 + hs * 2 + 84, fitT('body', subTxt, 34, PT_W - 128), { fill: C_MUTE }).svg}
+  ${pill ? sChip(PT_W / 2, 430 + hs * 2 + 150, pill.toUpperCase(), a) : ''}
+  ${sBar(PT_W, PT_H, 'SWIPE FOR EVERY PICK  →', a)}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// CALLS match card: one match per card, the kit's photo treatment at
+// portrait scale. The split flag outranks the confidence flag - a
+// disagreement with the market is the more interesting true thing.
+async function igMatchCard(p, { out, idx, total }) {
+  const favIsP1 = p.favorite === p.p1;
+  const favPct = Math.round(p.favProb * 100);
+  const a = paletteFor(p.event, p._flags.upset ? 'upset' : 'calls');
+  const v = verdict(p.favProb, p._flags.upset);
+  const [hl1, hl2] = splitHeadline(v.headline);
+  const favName = favIsP1 ? p.name1 : p.name2;
+  const dogName = favIsP1 ? p.name2 : p.name1;
+  const favRank = favIsP1 ? p._flags.rank1 : p._flags.rank2;
+  const dogRank = favIsP1 ? p._flags.rank2 : p._flags.rank1;
+  const flagTxt = p._flags.upset ? 'UPSET PICK'
+    : (p._split ? 'SPLIT WITH THE MARKET'
+      : (p._flags.confidence === 'high' ? 'HIGH CONFIDENCE' : (p._flags.confidence === 'low' ? 'TOSS-UP' : 'OUR CALL')));
+
+  const PW = 420, PH = 520, PY = 470, dogX = 60, favX = PT_W - 60 - PW, midY = PY + PH / 2;
+  const bg = await duoStage(p.surface, PT_W, PT_H);
+  const [dogImg, favImg] = await Promise.all([
+    duoPanel(photoPath(p.tour, favIsP1 ? p.p2 : p.p1), PW, PH, 'loser'),
+    duoPanel(photoPath(p.tour, favIsP1 ? p.p1 : p.p2), PW, PH, 'winner'),
+  ]);
+  const scrim = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+    <rect width="${PT_W}" height="${PT_H}" fill="#000" fill-opacity="0.36"/>
+    <ellipse cx="${PT_W * 0.5}" cy="${PT_H * 0.16}" rx="${PT_W * 0.7}" ry="${PT_H * 0.3}" fill="url(#bloom2)"/>
+    <polygon points="${PT_W},0 ${PT_W},${PT_H * 0.18} ${PT_W * 0.7},0" fill="${a.key}" fill-opacity="0.1"/>
+    <polygon points="${PT_W},0 ${PT_W},${PT_H * 0.06} ${PT_W * 0.86},0" fill="${a.key}"/>
+    <rect x="${dogX - 6}" y="${PY - 6}" width="${PW + 12}" height="${PH + 12}" rx="34" fill="${a.sub}" fill-opacity="0.38" filter="url(#pglow)"/>
+    <rect x="${favX - 6}" y="${PY - 6}" width="${PW + 12}" height="${PH + 12}" rx="34" fill="${a.key}" fill-opacity="0.42" filter="url(#pglow)"/>
+    <rect width="${PT_W}" height="${PT_H}" fill="url(#vig)"/></svg>`;
+  const pctTop = T('anton', `${favPct}%`, PT_W - 60, 316, 150, { anchor: 'end', fill: a.key });
+  const top = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+    ${sMast(PT_W, `${p.event} · ${p.surface} · ${fmtDate(p.date)}`, a, { tour: p.tour })}
+    ${T('bebas', flagTxt, 60, 196, 38, { fill: a.sub, tracking: 5 }).svg}
+    ${T('anton', hl1, 60, 308, fitT('anton', hl1, 112, 520), { fill: C_WHITE }).svg}
+    ${hl2 ? T('anton', hl2, 60, 404, fitT('anton', hl2, 112, 520), { fill: a.key, skew: -7 }).svg : ''}
+    <g filter="url(#glow)" opacity="0.5">${pctTop.svg}</g>${pctTop.svg}
+    ${T('black', `${last(favName).toUpperCase()} TO WIN`, PT_W - 60, 360, 23, { anchor: 'end', fill: 'rgba(255,255,255,0.72)', tracking: 2 }).svg}
+    <rect x="${dogX}" y="${PY}" width="${PW}" height="${PH}" rx="28" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="3"/>
+    <rect x="${favX}" y="${PY}" width="${PW}" height="${PH}" rx="28" fill="none" stroke="${a.key}" stroke-width="4"/>
+    <circle cx="${PT_W / 2}" cy="${midY}" r="46" fill="${a.ink[2]}" stroke="${a.key}" stroke-width="3"/>
+    ${T('anton', 'VS', PT_W / 2, midY + 16, 44, { anchor: 'middle', fill: C_WHITE }).svg}
+    ${sPlate(dogX + PW / 2, PY + PH - 28, `${last(dogName).toUpperCase()}${dogRank ? ` · NO. ${dogRank}` : ''}`, C_WHITE, false, a.ink[2])}
+    ${sPlate(favX + PW / 2, PY + PH - 28, `${last(favName).toUpperCase()}${favRank ? ` · NO. ${favRank}` : ''}`, a.key, true, a.ink[2])}
+    ${sChip(PT_W / 2, PY + PH + 44, `CARD ${idx} OF ${total}`, a)}
+    ${sBar(PT_W, PT_H, `OUR CALL: ${last(favName).toUpperCase()} · ${favPct}%`, a)}
+    </svg>`;
+  const rr = async (svg) => sharp(Buffer.from(svg), { density: 144 }).resize(PT_W, PT_H).png().toBuffer();
+  await renderOnTo(out, bg, [
+    { input: await rr(scrim), left: 0, top: 0 },
+    { input: dogImg, left: dogX, top: PY },
+    { input: favImg, left: favX, top: PY },
+    { input: await rr(top), left: 0, top: 0 },
+  ]);
+}
+
+// RECEIPTS cover: the day's grade as the hook, misses promised up front.
+async function igReceiptsCover({ out, dateLabel, eventsLabel, correct, n, pill, tag = null }) {
+  const a = PAL.receipts;
+  const heroTxt = `${correct} OF ${n}`;
+  const hero = T('anton', heroTxt, PT_W / 2, 620, fitT('anton', heroTxt, 250, PT_W - 150), { anchor: 'middle', fill: a.key });
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+  ${sStage(a, PT_W, PT_H, { ghost: 'RECEIPTS' })}
+  ${igMast(PT_W, 'Receipts', a)}
+  ${igTagSvg(tag, a)}
+  ${T('bebas', `GRADED IN PUBLIC · ${dateLabel.toUpperCase()}`, PT_W / 2, 330, 42, { anchor: 'middle', fill: a.sub, tracking: 5 }).svg}
+  <g filter="url(#glow)" opacity="0.5">${hero.svg}</g>${hero.svg}
+  ${T('body', `winners called at ${eventsLabel}`, PT_W / 2, 706, fitT('body', `winners called at ${eventsLabel}`, 34, PT_W - 150), { anchor: 'middle', fill: C_MUTE }).svg}
+  ${T('bodyMed', 'the misses are in here too', PT_W / 2, 756, 28, { anchor: 'middle', fill: 'rgba(255,255,255,0.55)' }).svg}
+  ${pill ? sChip(PT_W / 2, 836, pill.toUpperCase(), a) : ''}
+  ${sBar(PT_W, PT_H, 'SWIPE FOR EVERY RECEIPT  →', a)}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// Masthead for the stage-based IG cards: sMast's layout, but the kicker
+// ends left of the stage's solid corner shard. sMast end-anchors at the
+// card edge, and the shard swallows the last characters of any kicker
+// longer than a few letters (the dry run clipped 'INDIAN WELLS').
+function igMast(w, kicker, a) {
+  const k = fitT('black', kicker.toUpperCase(), 25, w - 450, 3);
+  return `
+  <circle cx="62" cy="70" r="10" fill="${a.key}"/>${T('black', 'SMASH', 84, 82, 36, { fill: C_WHITE, tracking: 2 }).svg}
+  ${T('black', kicker.toUpperCase(), w - 130, 80, k, { anchor: 'end', fill: a.key, tracking: 3 }).svg}
+  <rect x="60" y="100" width="${w - 120}" height="2" fill="#ffffff" fill-opacity="0.1"/>`;
+}
+
+// RECEIPTS card: one graded match. The winner's panel carries the colour
+// (the same grammar as the calls card, where the pick pops); the stamp
+// says whether the colour is ours to claim.
+async function igReceiptCard(v, { out, idx, total }) {
+  const a = PAL.receipts;
+  const winnerIsP1 = v.winner === v.p1;
+  const pct = v.pickProb != null ? Math.round(v.pickProb * 100) : null;
+  const stamp = v.correct ? 'CALLED ✓' : 'MISSED';
+  const stampColor = v.correct ? '#3ddc84' : '#ff2e7e';
+  const kindTxt = v.kind === 'boldest' ? 'BOLDEST HIT' : (v.kind === 'worst' ? 'THE ONE WE OWN' : (v.correct ? 'GRADED · CALLED IT' : 'GRADED · WE MISSED'));
+  const headline = v.correct ? 'WE CALLED IT' : 'WE MISSED IT';
+  const [hl1, hl2] = splitHeadline(headline);
+
+  const PW = 420, PH = 500, PY = 450, loseX = 60, winX = PT_W - 60 - PW, midY = PY + PH / 2;
+  const bg = await duoStage(v.surface, PT_W, PT_H);
+  const [loseImg, winImg] = await Promise.all([
+    duoPanel(photoPath(v.tour, winnerIsP1 ? v.p2 : v.p1), PW, PH, 'loser'),
+    duoPanel(photoPath(v.tour, winnerIsP1 ? v.p1 : v.p2), PW, PH, 'winner'),
+  ]);
+  const scrim = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+    <rect width="${PT_W}" height="${PT_H}" fill="#000" fill-opacity="0.36"/>
+    <ellipse cx="${PT_W * 0.5}" cy="${PT_H * 0.16}" rx="${PT_W * 0.7}" ry="${PT_H * 0.3}" fill="url(#bloom2)"/>
+    <polygon points="${PT_W},0 ${PT_W},${PT_H * 0.06} ${PT_W * 0.86},0" fill="${a.key}"/>
+    <rect x="${winX - 6}" y="${PY - 6}" width="${PW + 12}" height="${PH + 12}" rx="34" fill="${a.key}" fill-opacity="0.42" filter="url(#pglow)"/>
+    <rect width="${PT_W}" height="${PT_H}" fill="url(#vig)"/></svg>`;
+  const top = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+    ${sMast(PT_W, `${v.event} · ${fmtDate(v.date)}`, a, { tour: v.tour })}
+    ${T('bebas', kindTxt, 60, 196, 38, { fill: a.sub, tracking: 5 }).svg}
+    ${T('anton', hl1, 60, 308, fitT('anton', hl1, 112, 560), { fill: C_WHITE }).svg}
+    ${hl2 ? T('anton', hl2, 60, 404, fitT('anton', hl2, 112, 560), { fill: a.key, skew: -7 }).svg : ''}
+    <g transform="rotate(-9 660 348)"><rect x="470" y="298" width="380" height="100" rx="16" fill="rgba(0,0,0,0.55)" stroke="${stampColor}" stroke-width="8"/>${T('anton', stamp, 660, 366, 62, { anchor: 'middle', fill: stampColor }).svg}</g>
+    <rect x="${loseX}" y="${PY}" width="${PW}" height="${PH}" rx="28" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="3"/>
+    <rect x="${winX}" y="${PY}" width="${PW}" height="${PH}" rx="28" fill="none" stroke="${a.key}" stroke-width="4"/>
+    <circle cx="${PT_W / 2}" cy="${midY}" r="46" fill="${a.ink[2]}" stroke="${a.key}" stroke-width="3"/>
+    ${T('anton', 'VS', PT_W / 2, midY + 16, 44, { anchor: 'middle', fill: C_WHITE }).svg}
+    ${sPlate(loseX + PW / 2, PY + PH - 28, last(winnerIsP1 ? v.name2 : v.name1).toUpperCase(), C_WHITE, false, a.ink[2])}
+    ${sPlate(winX + PW / 2, PY + PH - 28, last(v.winnerName).toUpperCase(), a.key, true, a.ink[2])}
+    ${v.score ? `${T('bodyMed', 'FINAL SCORE', PT_W / 2, PY + PH + 68, 24, { anchor: 'middle', fill: C_MUTE, tracking: 3 }).svg}${T('anton', v.score, PT_W / 2, PY + PH + 142, fitT('anton', v.score, 58, PT_W - 200), { anchor: 'middle', fill: C_WHITE }).svg}` : ''}
+    ${sChip(PT_W / 2, PY + PH + 178, `CARD ${idx} OF ${total}`, a)}
+    ${sBar(PT_W, PT_H, pct != null ? `WE SAID ${last(v.pickName).toUpperCase()} · ${pct}%` : 'GRADED IN PUBLIC', a)}
+    </svg>`;
+  const rr = async (svg) => sharp(Buffer.from(svg), { density: 144 }).resize(PT_W, PT_H).png().toBuffer();
+  await renderOnTo(out, bg, [
+    { input: await rr(scrim), left: 0, top: 0 },
+    { input: loseImg, left: loseX, top: PY },
+    { input: winImg, left: winX, top: PY },
+    { input: await rr(top), left: 0, top: 0 },
+  ]);
+}
+
+// The closer every carousel ends on: the running record as the hero, one
+// line of what it means, and the pillar's single action in the bar.
+async function igRecordCloser({ out, kicker, record, cta, paletteKind = 'receipts', extraLines = [] }) {
+  const a = PAL[paletteKind] || PAL.receipts;
+  const lines = [
+    `${record.correct.toLocaleString()} of ${record.n.toLocaleString()} winners called`,
+    'every call public · graded daily',
+    ...extraLines,
+  ];
+  const rows = lines.slice(0, 3).map((t, i) =>
+    T('body', t, PT_W / 2, 716 + i * 54, fitT('body', t, 31, PT_W - 160), { anchor: 'middle', fill: C_MUTE }).svg).join('');
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+  ${sStage(a, PT_W, PT_H)}
+  ${igMast(PT_W, kicker, a)}
+  ${T('bebas', 'THE RUNNING RECORD', PT_W / 2, 400, 42, { anchor: 'middle', fill: a.sub, tracking: 6 }).svg}
+  ${T('anton', `${record.acc}%`, PT_W / 2, 620, fitT('anton', `${record.acc}%`, 190, PT_W - 160), { anchor: 'middle', fill: a.key }).svg}
+  ${rows}
+  ${sBar(PT_W, PT_H, cta, a, { sub: SITE.replace(/^https?:\/\//, '').toUpperCase() })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// THE EDGE: the scoreboard card (square, above) at carousel scale - same
+// rows, same verdicts, portrait stage.
+async function igScoreboardCard(sb, { out }) {
+  const a = PAL.edge;
+  const verdictOf = (row) => {
+    const d = row.marketLogLoss - row.smashLogLoss;
+    if (d > 0.002) return { text: 'SMASH AHEAD', color: a.sub };
+    if (d < -0.002) return { text: 'MARKET AHEAD', color: '#ff9f43' };
+    return { text: 'DEAD EVEN', color: a.key };
+  };
+  const rowSvg = (label, row, y, lastRow) => {
+    const v = verdictOf(row);
+    const vw = measureT('black', v.text, 25, 2) + 44;
+    return `
+  ${T('black', label, 60, y, 36, { fill: C_WHITE }).svg}
+  ${T('bodyMed', 'SMASH', 310, y - 38, 24, { fill: C_MUTE, tracking: 2 }).svg}
+  ${T('anton', row.smashLogLoss.toFixed(4), 310, y + 24, 64, { fill: a.sub }).svg}
+  ${T('bodyMed', 'MARKET', 580, y - 38, 24, { fill: C_MUTE, tracking: 2 }).svg}
+  ${T('anton', row.marketLogLoss.toFixed(4), 580, y + 24, 64, { fill: C_WHITE }).svg}
+  <rect x="${PT_W - 60 - vw}" y="${y - 56}" width="${vw}" height="52" rx="26" fill="none" stroke="${v.color}" stroke-width="2.5"/>
+  ${T('black', v.text, PT_W - 60 - vw / 2, y - 22, 25, { anchor: 'middle', fill: v.color, tracking: 2 }).svg}
+  ${lastRow ? '' : `<rect x="60" y="${y + 50}" width="${PT_W - 120}" height="1.5" fill="#ffffff" opacity="0.14"/>`}`;
+  };
+  const dis = sb.disagreement15;
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+  ${sStage(a, PT_W, PT_H, { ghost: 'SCOREBOARD' })}
+  ${igMast(PT_W, 'Model vs Market', a)}
+  ${T('bebas', `${sb.season} SEASON · ${sb.overall.n.toLocaleString()} MATCHES WITH ODDS · LOCKED BEFORE PLAY`, PT_W / 2, 216, 36, { anchor: 'middle', fill: a.key, tracking: 4 }).svg}
+  ${T('anton', 'THE SCOREBOARD', PT_W / 2, 348, fitT('anton', 'THE SCOREBOARD', 112, PT_W - 120), { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('body', 'Log loss on locked pre-match probabilities. Lower wins.', PT_W / 2, 404, 33, { anchor: 'middle', fill: C_MUTE }).svg}
+  ${rowSvg('OVERALL', sb.overall, 540, false)}
+  ${rowSvg('ATP', sb.atp, 706, false)}
+  ${rowSvg('WTA', sb.wta, 872, true)}
+  ${dis ? `<rect x="60" y="972" width="${PT_W - 120}" height="104" rx="18" fill="#ffffff" opacity="0.06"/>
+  ${T('body', 'WHEN WE DISAGREE WITH THE MARKET BY 15+ POINTS, THE GAP WIDENS:', PT_W / 2, 1014, 26, { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('body', `${dis.smashLogLoss.toFixed(3)} vs ${dis.marketLogLoss.toFixed(3)} across ${dis.n} matches`, PT_W / 2, 1052, 27, { anchor: 'middle', fill: a.sub }).svg}` : ''}
+  ${sBar(PT_W, PT_H, 'SEE THE FULL LEDGER  →', a, { sub: 'LOCK-TIME ODDS, DE-VIGGED · METHOD POSTED' })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// THE EDGE: title-odds movement between the last two snapshots of an
+// event - who rose, who slid, and who still leads the race. Data comes
+// from lib/igPackage oddsMovement(); null movement never reaches here.
+async function igOddsMovementCard(o, movement, { out }) {
+  const a = paletteFor(o.event, 'edge');
+  let y = 470;
+  const rowSvg = (m) => {
+    const pts = Math.round(m.delta * 100);
+    const s = `
+  ${T('black', m.name.toUpperCase(), 80, y, fitT('black', m.name.toUpperCase(), 33, 470, 1), { fill: C_WHITE, tracking: 1 }).svg}
+  ${T('body', `${Math.round(m.from * 100)}% -> ${Math.round(m.to * 100)}%`, 580, y, 31, { fill: C_MUTE }).svg}
+  ${deltaTag(PT_W - 76, y - 28, pts)}`;
+    y += 78;
+    return s;
+  };
+  const section = (label, rows, color) => {
+    if (!rows.length) return '';
+    const head = T('bebas', label, 80, y, 34, { fill: color, tracking: 5 }).svg;
+    y += 62;
+    const body = rows.map(rowSvg).join('');
+    y += 26;
+    return head + body;
+  };
+  const sections = section('RISERS', movement.risers, '#3ddc84') + section('SLIDING', movement.fallers, '#ff5c5c');
+  const topLine = movement.top.map((t) => `${last(t.name).toUpperCase()} ${Math.round(t.prob * 100)}%`).join(' · ');
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg"><defs>${sDefs(a)}</defs>
+  ${sStage(a, PT_W, PT_H, { ghost: 'MOVEMENT' })}
+  ${igMast(PT_W, 'Title Odds', a)}
+  ${T('bebas', `${o.event.toUpperCase()} ${movement.tour.toUpperCase()} · ${fmtDate(movement.fromDate)} -> ${fmtDate(movement.toDate)}`, 62, 200, 34, { fill: a.sub, tracking: 4 }).svg}
+  ${T('anton', "WHO'S MOVING", 60, 330, fitT('anton', "WHO'S MOVING", 118, PT_W - 120), { fill: C_WHITE }).svg}
+  ${T('body', 'the whole draw, simulated 2,000 times, snapshot against snapshot', 62, 386, fitT('body', 'the whole draw, simulated 2,000 times, snapshot against snapshot', 29, PT_W - 124), { fill: C_MUTE }).svg}
+  ${sections}
+  ${sChip(PT_W / 2, 1086, `FAVOURITES: ${topLine}`, a, PT_W - 120)}
+  ${sBar(PT_W, PT_H, 'THE FULL RACE  →', a, { sub: 'RE-PRICED WITH EVERY DATA REFRESH' })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
 // ── Main ───────────────────────────────────────────────────────────────────
 function loadRanks(tour) {
   const dir = tour === 'wta' ? path.join(DATA, 'women') : DATA;
@@ -3233,4 +3548,17 @@ async function run() {
   console.log(`Share kit: ${assets.length} asset(s) (${Object.entries(byCat).map(([c, n]) => `${n} ${c}`).join(', ')}) -> ${OUT}`);
 }
 
-run().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) {
+  run().catch((e) => { console.error(e); process.exit(1); });
+}
+
+// The IG package generator (buildIgPackage.js) drives the carousel-native
+// layouts above and reuses these accessors so its cards can never grade a
+// pick differently from the kit's own cards.
+module.exports = {
+  igCallsCover, igMatchCard, igReceiptsCover, igReceiptCard, igRecordCloser,
+  igScoreboardCard, igOddsMovementCard,
+  pickCorrect, pickFav, pickProbP1, pickFavProb, isUpsetPick,
+  marketDisagrees, marketProbOfOurPick, paletteFor,
+  fmtDate, last, pctTxt, SITE, PT_W, PT_H, SQ, ST_W, ST_H,
+};
