@@ -3400,7 +3400,11 @@ if (require.main === module) {
 // system as the daily pillars: volt on ink, Anton display, one giant
 // number per card. A player with no cutout in the repo renders
 // typographically - never a substitute image (photoPath's default
-// silhouette is for the site's roster, not for these cards).
+// silhouette is for the site's roster, not for these cards). One
+// exception, at the user's direction on Dec 20, 2026: the Title Race
+// carries player pictures, and a featured player with no cutout there
+// gets the shared silhouette, never another player's photo (see
+// raceCutout below).
 // ════════════════════════════════════════════════════════════════════════════
 
 function cutoutFile(tour, id) {
@@ -3630,7 +3634,38 @@ async function igCrowdCard(board, { out, tag = null, names = new Map() }) {
 }
 
 // ── TITLE RACE ────────────────────────────────────────────────────────────
+// Imagery (the user's direction, Dec 20, 2026: this piece carries the
+// players' pictures): each featured player's own cutout by id, or the
+// shared silhouette (player-default.png) when they have no id or no
+// image on file. A missing photo never borrows another player's. The
+// package manifest resolves by the same rule (resolveRaceImagery in
+// lib/igSeries), so what the card shows is what the manifest lists.
+const RACE_SILHOUETTE_FILE = path.join(ROOT, 'src', 'assets', 'player-default.png');
+async function raceCutout(tour, id, height) {
+  return bCutout(cutoutFile(tour, id) || RACE_SILHOUETTE_FILE, height);
+}
+
 async function igTitleRaceCard(sel, { out, tag = null }) {
+  const SLOT_W = 92, NAME_X = 172;
+  const rowY = (i) => 600 + i * 96;
+  const photos = [];
+  for (let i = 0; i < sel.top5.length; i++) {
+    const img = await raceCutout(sel.tour, sel.top5[i].id, 84);
+    photos.push({ input: img.buf, left: 64 + Math.round((SLOT_W - img.w) / 2), top: rowY(i) + 10 - img.h });
+  }
+  // The headline movers get a picture beside their line too, when they
+  // are not already pictured in the top five.
+  const topNames = new Set(sel.top5.map((p) => p.name));
+  const moverLayer = async (p, baseline) => {
+    if (!p || topNames.has(p.name)) return null;
+    const img = await raceCutout(sel.tour, p.id, 46);
+    return { layer: { input: img.buf, left: 64, top: baseline - 42 }, textX: 64 + img.w + 18 };
+  };
+  const r = sel.risers[0], f = sel.fallers[0];
+  const rPhoto = await moverLayer(r, 1120);
+  const fPhoto = await moverLayer(f, 1162);
+  if (rPhoto) photos.push(rPhoto.layer);
+  if (fPhoto) photos.push(fPhoto.layer);
   let y = 600;
   const rows = sel.top5.map((p) => {
     let tagSvg = '';
@@ -3642,14 +3677,13 @@ async function igTitleRaceCard(sel, { out, tag = null }) {
     else if (dispDelta != null && dispDelta !== 0) tagSvg = bDelta(PT_W - 64, y - 30, dispDelta);
     else tagSvg = T('black', 'LEVEL', PT_W - 64, y, 22, { anchor: 'end', fill: B_MUT, tracking: 2 }).svg;
     const s = `
-  ${T('anton', p.name.toUpperCase(), 64, y, fitT('anton', p.name.toUpperCase(), 44, 560), { fill: C_WHITE }).svg}
+  ${T('anton', p.name.toUpperCase(), NAME_X, y, fitT('anton', p.name.toUpperCase(), 44, 470), { fill: C_WHITE }).svg}
   ${T('anton', pctTxt(p.prob), 700, y, 52, { anchor: 'end', fill: B_VOLT }).svg}
   ${tagSvg}`;
     y += 96;
     return s;
   }).join('');
-  const r = sel.risers[0], f = sel.fallers[0];
-  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  const bg = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
   <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
   ${bGhost(pctTxt(sel.favorite.prob), PT_W + 40, 1020, 600)}
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
@@ -3657,12 +3691,15 @@ async function igTitleRaceCard(sel, { out, tag = null }) {
   ${bEyebrow(`${sel.event} ${sel.tour} · episode ${sel.episode}${sel.status === 'projection' ? ' · projection' : ''}`, 190)}
   ${bHeadline('THE TITLE RACE', 330, 140)}
   ${T('bodyMed', 'the top five, repriced by the simulation every snapshot', 64, 392, fitT('bodyMed', 'the top five, repriced by the simulation every snapshot', 28, PT_W - 128), { fill: B_MUT }).svg}
+  </svg>`;
+  const top = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
   ${rows}
-  ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 64, 1120, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, PT_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
-  ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 64, 1162, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, PT_W - 128, 2), { fill: B_RED, tracking: 2 }).svg : ''}
+  ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, rPhoto ? rPhoto.textX : 64, 1120, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, PT_W - (rPhoto ? rPhoto.textX : 64) - 64, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
+  ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, fPhoto ? fPhoto.textX : 64, 1162, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, PT_W - (fPhoto ? fPhoto.textX : 64) - 64, 2), { fill: B_RED, tracking: 2 }).svg : ''}
   ${bLower({ left: `EP. ${sel.episode} · ${fmtDate(sel.toDate).toUpperCase()}`, right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
   </svg>`;
-  await renderTo(out, base);
+  const layers = [{ input: await bRaster(bg), left: 0, top: 0 }, ...photos, { input: await bRaster(top), left: 0, top: 0 }];
+  await renderOnTo(out, await bInkBuf(), layers);
 }
 
 // ── THE NO CALL ───────────────────────────────────────────────────────────
@@ -3940,6 +3977,18 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
   const FPS = 24, TOTAL = FPS * 20, B1 = FPS * 3, B2 = FPS * 16;
   const snaps = sel.snapshots;
   const names = sel.top5.map((p) => p.name);
+  // Pictures, resolved like the card's (raceCutout): each leader's own
+  // cutout by id, or the shared silhouette. Bar frames and the end panel
+  // composite them over the raster in the slot left of each bar or row.
+  const barPhotos = new Map(), endPhotos = new Map(), moverPhotos = new Map();
+  for (const p of sel.top5) {
+    barPhotos.set(p.name, await raceCutout(sel.tour, p.id, 116));
+    endPhotos.set(p.name, await raceCutout(sel.tour, p.id, 84));
+  }
+  const topNames = new Set(names);
+  for (const m of [sel.risers[0], sel.fallers[0]]) {
+    if (m && !topNames.has(m.name)) moverPhotos.set(m.name, await raceCutout(sel.tour, m.id, 46));
+  }
   const maxProb = Math.max(...snaps.flatMap((s) => names.map((n) => s.odds?.[n] || 0)), 0.01);
   const biggestStep = (() => {
     let best = null;
@@ -3963,11 +4012,13 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
       return { name: n, v: a + (b - a) * frac };
     }).filter((r) => r.v != null).sort((x, y) => y.v - x.v);
     let y = 620;
+    const photoRows = [];
     const bars = vals.map((r, rank) => {
-      const w = Math.max(30, (r.v / maxProb) * (ST_W - 320));
+      const w = Math.max(30, (r.v / maxProb) * (ST_W - 432));
+      photoRows.push({ name: r.name, barTop: y });
       const s = `
-  <rect x="64" y="${y}" width="${w}" height="92" fill="${rank === 0 ? B_VOLT : B_PANEL}"/>
-  ${T('anton', r.name.toUpperCase(), 88, y + 60, fitT('anton', r.name.toUpperCase(), 40, 560), { fill: rank === 0 ? B_INK : C_WHITE }).svg}
+  <rect x="176" y="${y}" width="${w}" height="92" fill="${rank === 0 ? B_VOLT : B_PANEL}"/>
+  ${T('anton', r.name.toUpperCase(), 200, y + 60, fitT('anton', r.name.toUpperCase(), 40, 500), { fill: rank === 0 ? B_INK : C_WHITE }).svg}
   ${T('anton', pctTxt(r.v), ST_W - 64, y + 62, 46, { anchor: 'end', fill: C_WHITE }).svg}`;
       y += 128;
       return s;
@@ -3975,33 +4026,43 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
     const dateLabel = fmtDate(snaps[Math.round(pos)].date).toUpperCase();
     const callout = biggestStep && Math.round(pos) === biggestStep.i
       ? T('black', `BIGGEST MOVE: ${biggestStep.name.toUpperCase()} ${biggestStep.delta > 0 ? '+' : '-'}${Math.abs(Math.round(biggestStep.delta * 100))} PTS`, 64, 420, fitT('black', `BIGGEST MOVE: ${biggestStep.name.toUpperCase()} ${biggestStep.delta > 0 ? '+' : '-'}${Math.abs(Math.round(biggestStep.delta * 100))} PTS`, 26, ST_W - 128, 2), { fill: B_PINK, tracking: 2 }).svg : '';
-    return reelSvgWrap(`
+    return {
+      svg: reelSvgWrap(`
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
   ${T('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}`, 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
   ${T('anton', dateLabel, 60, 330, 84, { fill: C_WHITE }).svg}
   ${callout}
   ${bars}
-  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`),
+      photoRows,
+    };
   };
   const endPanel = () => {
     let y = 640;
+    const photoRows = [];
     const rows = sel.top5.map((p) => {
-      const s = `${T('anton', p.name.toUpperCase(), 64, y, fitT('anton', p.name.toUpperCase(), 44, 600), { fill: C_WHITE }).svg}
+      photoRows.push({ name: p.name, baseline: y });
+      const s = `${T('anton', p.name.toUpperCase(), 172, y, fitT('anton', p.name.toUpperCase(), 44, 470), { fill: C_WHITE }).svg}
   ${T('anton', pctTxt(p.prob), ST_W - 64, y, 52, { anchor: 'end', fill: B_VOLT }).svg}`;
       y += 92;
       return s;
     }).join('');
     const r = sel.risers[0], f = sel.fallers[0];
+    const moverTextX = (m) => (m && moverPhotos.has(m.name) ? 64 + moverPhotos.get(m.name).w + 18 : 64);
     const other = otherSel ? `${otherSel.tour.toUpperCase()}: ${otherSel.top5.slice(0, 2).map((p) => `${p.name.toUpperCase()} ${pctTxt(p.prob)}`).join(' · ')}` : '';
-    return reelSvgWrap(`
+    return {
+      svg: reelSvgWrap(`
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
   ${T('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 200, fitT('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 26, ST_W - 128, 3), { fill: B_VOLT, tracking: 3 }).svg}
   ${T('anton', 'THE TABLE NOW', 60, 360, fitT('anton', 'THE TABLE NOW', 110, ST_W - 128), { fill: C_WHITE }).svg}
   ${rows}
-  ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 64, 1180, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, ST_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
-  ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 64, 1224, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, ST_W - 128, 2), { fill: B_RED, tracking: 2 }).svg : ''}
+  ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, moverTextX(r), 1180, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, ST_W - moverTextX(r) - 64, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
+  ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, moverTextX(f), 1224, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, ST_W - moverTextX(f) - 64, 2), { fill: B_RED, tracking: 2 }).svg : ''}
   ${other ? T('black', other, 64, 1300, fitT('black', other, 24, ST_W - 128, 2), { fill: B_MUT, tracking: 2 }).svg : ''}
-  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`),
+      photoRows,
+      movers: [r && { name: r.name, baseline: 1180 }, f && { name: f.name, baseline: 1224 }].filter(Boolean),
+    };
   };
   const titleCard = () => reelSvgWrap(`
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
@@ -4013,9 +4074,25 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
     if (i < B1) return bStoryRaster(titleCard());
     if (i < B2) {
       const pos = ((i - B1) / (B2 - B1)) * (snaps.length - 1);
-      return bStoryRaster(barFrame(pos));
+      const { svg, photoRows } = barFrame(pos);
+      const raster = await bStoryRaster(svg);
+      const layers = photoRows.map((r) => {
+        const img = barPhotos.get(r.name);
+        return { input: img.buf, left: 56 + Math.round((112 - img.w) / 2), top: r.barTop + 92 - img.h };
+      });
+      return sharp(raster).composite(layers).png().toBuffer();
     }
-    return bStoryRaster(endPanel());
+    const { svg, photoRows, movers } = endPanel();
+    const raster = await bStoryRaster(svg);
+    const layers = photoRows.map((r) => {
+      const img = endPhotos.get(r.name);
+      return { input: img.buf, left: 64 + Math.round((92 - img.w) / 2), top: r.baseline + 10 - img.h };
+    });
+    for (const m of movers) {
+      const img = moverPhotos.get(m.name);
+      if (img) layers.push({ input: img.buf, left: 64, top: m.baseline - 42 });
+    }
+    return sharp(raster).composite(layers).png().toBuffer();
   });
   return stitchReel(framesDir, out, FPS);
 }
