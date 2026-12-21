@@ -231,7 +231,11 @@ async function main() {
       const f = path.join(outDir, `01-title-race-${tour}.png`);
       await kit.igTitleRaceCard(sel, { out: f, tag: args.label });
       const caption = checkCaption(S.titleRaceCaption({ sel }), 'Follow the race.', `title-race ${tour}`);
-      posts.push({ id: `title-race-${tour}`, title: `The Title Race ep. ${sel.episode} - ${sel.event} ${tour.toUpperCase()}`, files: [rel(f)], caption, x: S.titleRaceX({ sel }) });
+      // Imagery audit for the approval pass: each featured player's own
+      // headshot by id, or the shared silhouette when they have none.
+      // The renderer resolves by the same rule (lib/igSeries).
+      const imagery = S.resolveRaceImagery(sel);
+      posts.push({ id: `title-race-${tour}`, title: `The Title Race ep. ${sel.episode} - ${sel.event} ${tour.toUpperCase()}`, files: [rel(f)], caption, x: S.titleRaceX({ sel }), imagery });
     }
     const reelTour = S.titleRaceReelTour(sels.atp || null, sels.wta || null);
     if (reelTour && sels[reelTour]) {
@@ -243,7 +247,7 @@ async function main() {
       posts.push({
         id: `title-race-reel-${reelTour}`, title: `The Title Race reel ep. ${sels[reelTour].episode} - ${reelTour.toUpperCase()}`,
         files: [rel(mp4)], caption: posts.find((p) => p.id === `title-race-${reelTour}`)?.caption || null,
-        media: probe,
+        media: probe, imagery: S.resolveRaceImagery(sels[reelTour]),
       });
     }
   }

@@ -17,6 +17,7 @@ const {
   selectRadar, radarCaption,
   selectPollMatch, gradeCrowd, crowdScoreboard,
   selectTitleRace, titleRaceReelTour, titleRaceCaption,
+  resolveRaceImagery, raceAssetRel, RACE_SILHOUETTE_ASSET,
   selectNoCall, noCallCaption,
   wmlCandidates, wmlView, validateAnalystNote, wmlCards, wmlCaption,
   assertKnockoutFair, selectKnockout, knockoutReelCaption,
@@ -255,6 +256,102 @@ test('title race: the reel takes the tour with the larger top-5 movement', () =>
   assert.equal(titleRaceReelTour(calm, wild), 'wta');
   assert.equal(titleRaceReelTour(wild, calm), 'atp');
   assert.equal(titleRaceReelTour(null, calm), 'wta');
+});
+
+// ── Title Race imagery ─────────────────────────────────────────────────────
+// The piece carries player pictures (the user's direction, Dec 20,
+// 2026): each featured player resolves to their OWN headshot by id, or
+// to the one shared silhouette when they have no id or no image on
+// file. Borrowing another player's photo is the failure being pinned.
+
+function raceImgRoot(idsByDir) {
+  const root = fs.mkdtempSync(path.join(__dirname, '.tmp-race-img-'));
+  for (const [dir, ids] of Object.entries(idsByDir)) {
+    fs.mkdirSync(path.join(root, 'src', 'assets', dir), { recursive: true });
+    for (const id of ids) fs.writeFileSync(path.join(root, 'src', 'assets', dir, `${id}.png`), 'x');
+  }
+  return root;
+}
+
+test('title race imagery: a featured player with an image resolves to that image asset', () => {
+  const root = raceImgRoot({ 'players-women': ['a', 'b'] });
+  try {
+    const sel = selectTitleRace(raceEvent());
+    const imagery = resolveRaceImagery(sel, { root });
+    const anna = imagery.find((e) => e.name === 'Anna A');
+    assert.deepEqual(anna.image, { kind: 'photo', asset: 'src/assets/players-women/a.png' });
+    assert.equal(anna.role, 'leader');
+    // Every photo entry points at that player's own id file, by construction.
+    for (const e of imagery.filter((x) => x.image.kind === 'photo')) {
+      assert.equal(e.image.asset, raceAssetRel('wta', e.id));
+    }
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('title race imagery: no image on file, or no id, falls back to the silhouette, never a borrowed photo', () => {
+  const root = raceImgRoot({ 'players-women': ['a'] });
+  try {
+    const sel = selectTitleRace(raceEvent());
+    const imagery = resolveRaceImagery(sel, { root });
+    // Cora C has an id but no file in the fixture root: silhouette.
+    const cora = imagery.find((e) => e.name === 'Cora C');
+    assert.deepEqual(cora.image, { kind: 'silhouette', asset: RACE_SILHOUETTE_ASSET });
+    // And the silhouette is the only non-photo asset anyone can get.
+    for (const e of imagery.filter((x) => x.image.kind !== 'photo')) {
+      assert.equal(e.image.asset, RACE_SILHOUETTE_ASSET);
+    }
+    // No id at all: silhouette, even when other players have photos.
+    const noId = resolveRaceImagery(
+      { tour: 'atp', top5: [{ id: null, name: 'Mystery M', prob: 0.5 }], risers: [], fallers: [] },
+      { root },
+    );
+    assert.deepEqual(noId, [{
+      name: 'Mystery M', id: null, role: 'leader',
+      image: { kind: 'silhouette', asset: RACE_SILHOUETTE_ASSET },
+    }]);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('title race imagery: a headline mover outside the top five is featured with their own picture', () => {
+  const root = raceImgRoot({ 'players-women': ['g'] });
+  try {
+    const sel = selectTitleRace(raceEvent({
+      odds: [
+        { id: 'a', name: 'Anna A', prob: 0.30 }, { id: 'b', name: 'Bella B', prob: 0.20 },
+        { id: 'c', name: 'Cora C', prob: 0.15 }, { id: 'd', name: 'Dana D', prob: 0.10 },
+        { id: 'e', name: 'Elsa E', prob: 0.08 }, { id: 'f', name: 'Faye F', prob: 0.05 },
+        { id: 'g', name: 'Gina G', prob: 0.04 },
+      ],
+      history: [
+        { date: '2026-12-01', odds: { 'Anna A': 0.25, 'Bella B': 0.22, 'Cora C': 0.15, 'Dana D': 0.12, 'Gina G': 0.005 } },
+        { date: '2026-12-08', odds: { 'Anna A': 0.28, 'Bella B': 0.21, 'Cora C': 0.16, 'Dana D': 0.11, 'Elsa E': 0.07, 'Gina G': 0.01 } },
+        { date: '2026-12-15', odds: { 'Anna A': 0.30, 'Bella B': 0.20, 'Cora C': 0.15, 'Dana D': 0.10, 'Elsa E': 0.08, 'Gina G': 0.04 } },
+      ],
+    }));
+    assert.equal(sel.risers[0].name, 'Gina G');
+    assert.equal(sel.risers[0].id, 'g');
+    const imagery = resolveRaceImagery(sel, { root });
+    const gina = imagery.find((e) => e.name === 'Gina G');
+    assert.equal(gina.role, 'riser');
+    assert.deepEqual(gina.image, { kind: 'photo', asset: 'src/assets/players-women/g.png' });
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('title race imagery: against the real data, a photo entry is always that player\'s own existing file', () => {
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'data', 'title_odds.json'), 'utf8'));
+  for (const tour of ['atp', 'wta']) {
+    const sel = selectTitleRace(data.events[tour]);
+    const imagery = resolveRaceImagery(sel);
+    assert.ok(imagery.length >= 5, `${tour}: the top five are featured`);
+    for (const e of imagery) {
+      if (e.image.kind === 'photo') {
+        assert.equal(e.image.asset, raceAssetRel(tour, e.id));
+        assert.ok(fs.existsSync(path.join(__dirname, '..', '..', e.image.asset)), `${tour}: ${e.image.asset} exists`);
+      } else {
+        assert.equal(e.image.asset, RACE_SILHOUETTE_ASSET);
+      }
+    }
+  }
 });
 
 // ── The No Call ───────────────────────────────────────────────────────────
