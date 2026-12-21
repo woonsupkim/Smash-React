@@ -1,6 +1,14 @@
 {
-  "generatedAt": "2026-12-20T16:22:06.527Z",
+  "generatedAt": "2026-12-21T21:20:49.907Z",
   "editions": [
+    {
+      "mode": "weekly",
+      "date": "2026-12-21",
+      "file": "weekly-2026-12-21.html",
+      "subject": "1 from 1. A good week, briefly",
+      "summary": "1 of 1 winners called",
+      "builtAt": "2026-12-21T21:20:49.907Z"
+    },
     {
       "mode": "daily",
       "date": "2026-12-20",
