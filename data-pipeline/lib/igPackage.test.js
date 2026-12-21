@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const {
   selectCalls, selectReceipts, runningRecord, oddsMovement, buildPackageModel,
   edgeCaption, winnerBacking, winnerBackingPct, WINNER_BACKING_EXPLAINER,
+  MATCH_DIGIT_SIZE, MATCH_DIGIT_SIZE_SUB, MATCH_SUB_BASELINE, matchDigitTop, matchDigitSize,
 } = require('./igPackage');
 
 const DAY = '2026-09-05';
@@ -134,6 +135,23 @@ test('winnerBackingPct converts log loss to the plain-language percentage', () =
   assert.equal(winnerBackingPct(0.6048), '54.6%');
   // Monotonic: a worse (higher) log loss always backs the winner less.
   assert.ok(winnerBacking(0.55) > winnerBacking(0.65));
+});
+
+test('match card digits clear the hook sub line on sub cards only', () => {
+  // The defect this pins: at the full 430 the Anton digits' tops land at
+  // y≈195, straight through the hook sub line printed at baseline 220 -
+  // a split card shipped with its market line half covered by the number.
+  assert.ok(matchDigitTop(MATCH_DIGIT_SIZE) < MATCH_SUB_BASELINE,
+    'the full size really does collide with the sub line');
+  // A card with a sub (split, upset, toss-up) sets the reduced size, and
+  // its digit tops clear the sub line's baseline with room to spare. The
+  // rise ratio is the tallest digits ('6'/'9'), and fitT only ever
+  // shrinks the sub line, so a long market line cannot reopen the gap.
+  assert.equal(matchDigitSize(true), MATCH_DIGIT_SIZE_SUB);
+  assert.ok(matchDigitTop(MATCH_DIGIT_SIZE_SUB) > MATCH_SUB_BASELINE + 12,
+    `digit top ${matchDigitTop(MATCH_DIGIT_SIZE_SUB)} must clear sub baseline ${MATCH_SUB_BASELINE}`);
+  // A card without a sub keeps the full size: its layout does not move.
+  assert.equal(matchDigitSize(false), MATCH_DIGIT_SIZE);
 });
 
 test('edgeCaption speaks winner backing, never log loss', () => {
