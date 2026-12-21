@@ -10,6 +10,15 @@ export const MODEL_VERSION = '4.2';
 
 export const CHANGELOG = [
   {
+    version: '4.2.13',
+    date: '2026-12-20',
+    type: 'product',
+    title: 'Split cards keep their market line readable',
+    notes: [
+      'THE NUMBER NO LONGER COVERS THE MARKET LINE. On Calls cards that carry a hook line above the giant percentage (a split with the market, an upset pick, a toss-up), the digits at full size rose straight through that line and hid part of it. Those cards now set the number at a reduced size whose tops clear the line with room to spare. Cards without a hook line keep the full size and the exact old layout, and no number, pick, or word on any card changed.',
+    ],
+  },
+  {
     version: '4.2.12',
     date: '2026-12-20',
     type: 'product',

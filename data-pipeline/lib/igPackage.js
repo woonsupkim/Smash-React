@@ -197,6 +197,25 @@ const winnerBacking = (logLoss) => Math.exp(-Number(logLoss));
 const winnerBackingPct = (logLoss) => `${(winnerBacking(logLoss) * 100).toFixed(1)}%`;
 const WINNER_BACKING_EXPLAINER = 'On every match, how much the model believed in the player who won, on average. Higher is better.';
 
+// ── Calls match-card digit geometry ─────────────────────────────────────
+// The giant percentage on a Calls match card is Anton, baseline
+// MATCH_DIGIT_BASELINE. Anton's digits rise ANTON_DIGIT_RISE of the font
+// size above the baseline (digit bbox maxY 1776 on a 2048 upem, the '6'
+// and '9' are the tallest). A card whose hook carries a sub line (a split,
+// an upset pick, a toss-up) prints that line at MATCH_SUB_BASELINE, and at
+// the full MATCH_DIGIT_SIZE the digit tops land at y≈195, straight through
+// the sub line's 206-220 band: the Muchova split card shipped with its
+// market line half covered by the 62. Cards with a sub therefore set the
+// number at MATCH_DIGIT_SIZE_SUB, whose tops clear the line; cards
+// without a sub keep the full size, byte for byte the old layout.
+const MATCH_DIGIT_BASELINE = 568;
+const MATCH_SUB_BASELINE = 220;
+const MATCH_DIGIT_SIZE = 430;
+const MATCH_DIGIT_SIZE_SUB = 380;
+const ANTON_DIGIT_RISE = 1776 / 2048;
+const matchDigitTop = (size) => MATCH_DIGIT_BASELINE - size * ANTON_DIGIT_RISE;
+const matchDigitSize = (hasSub) => (hasSub ? MATCH_DIGIT_SIZE_SUB : MATCH_DIGIT_SIZE);
+
 const dayLong = (day) => fmtEventDate(day, { weekday: 'long', month: 'long', day: 'numeric' });
 const recordLine = (rec) => `Running record: ${rec.correct.toLocaleString()} of ${rec.n.toLocaleString()} winners called (${rec.acc}%).`;
 
@@ -287,5 +306,7 @@ module.exports = {
   loadRanks, decoratePred, selectCalls, selectReceipts, receiptView,
   runningRecord, oddsMovement, callsCaption, receiptsCaption, edgeCaption,
   winnerBacking, winnerBackingPct, WINNER_BACKING_EXPLAINER,
+  MATCH_DIGIT_BASELINE, MATCH_SUB_BASELINE, MATCH_DIGIT_SIZE, MATCH_DIGIT_SIZE_SUB,
+  matchDigitTop, matchDigitSize,
   buildPackageModel,
 };

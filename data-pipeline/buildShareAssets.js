@@ -406,7 +406,10 @@ const { recapDay } = require('./lib/recapDay');
 const { eventDay, todayEvent, fmtEventDate } = require('./lib/eventDay');
 // Winner backing (exp(-logLoss) as a percentage) is the only form of the
 // scoreboard metric these audience-facing cards print - see lib/igPackage.
-const { winnerBackingPct } = require('./lib/igPackage');
+// The Calls match card's digit size comes from the same lib: a card with
+// a hook sub line sets its giant number smaller so the digits clear the
+// line instead of covering it - see matchDigitSize in lib/igPackage.
+const { winnerBackingPct, matchDigitSize } = require('./lib/igPackage');
 
 const SITE = (process.env.SITE_URL || 'https://smash-react.vercel.app').replace(/\/$/, '');
 const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -2108,7 +2111,10 @@ async function igMatchCard(p, { out, idx, total }) {
     <rect x="0" y="${FACES_TOP}" width="${PT_W / 2}" height="${NAMEBAR_Y + 70 - FACES_TOP}" fill="url(#dogG)"/>
     <rect x="${PT_W / 2}" y="${FACES_TOP}" width="${PT_W / 2}" height="${NAMEBAR_Y + 70 - FACES_TOP}" fill="url(#favG)"/>
     </svg>`;
-  const digits = T('anton', String(favPct), 60, 568, 430, { fill: B_VOLT });
+  // With a hook sub line above (split, upset, toss-up), the number sets
+  // at the reduced size from lib/igPackage so its tops stay clear of the
+  // line; without a sub it keeps the full 430.
+  const digits = T('anton', String(favPct), 60, 568, matchDigitSize(!!hook.sub), { fill: B_VOLT });
   const winTxt = `${last(favName).toUpperCase()} TO WIN`;
   const winW = measureT('anton', winTxt, 56) + 56;
   const dogLabel = `${last(dogName)}${dogRank ? ` · No. ${dogRank}` : ''}`;
