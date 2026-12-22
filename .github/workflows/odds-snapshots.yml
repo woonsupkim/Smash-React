@@ -1,7 +1,7 @@
 name: Odds snapshots (closing-line value)
 
-# Two light afternoon readings of the odds on locked, still-pending calls,
-# closer to first serve than the 09:00 refresh gets. Exists so closing-line
+# Two light readings of the odds on locked, still-pending calls, closer
+# to first serve than the 08:37 refresh gets. Exists so closing-line
 # value - did the market move toward our pick after we locked? - becomes
 # measurable at all: the graded record keeps only the lock price.
 #
@@ -15,12 +15,58 @@ on:
   # Off the hour, for the same reason as refresh-data: every cron here fired
   # at :00, the most oversubscribed slot on GitHub's scheduler, and both
   # workflows stopped firing entirely in late August - dropped rather than
-  # delayed, so nothing appeared in the Actions log at all. The hours are
-  # unchanged: these are timed against play (first ball and mid-session at
-  # the US Open), not against a venue's morning.
+  # delayed, so nothing appeared in the Actions log at all.
+  #
+  # Two sets of hours. The all-year pair (15:23 and 21:23 UTC) stays for
+  # the rest of the calendar: timed against US Open play originally, and
+  # harmless elsewhere because the fetcher exits at zero calls whenever
+  # nothing is locked and pending. Inside each Grand Slam window - the
+  # same local date windows refresh-data.yml uses - two more readings
+  # fire at venue local times instead: 10:23 local, about 35 minutes
+  # before the 11:00 first ball at all four slams, and 17:23 local, mid
+  # session. First ball and the evening session are what closing-line
+  # value is measured against, and the four slams sit in four timezones,
+  # so no single UTC pair can land both readings at every venue.
+  #
+  # Honest overlap: GitHub cron has no exclusion windows, so on slam days
+  # the all-year pair fires too, and a few slam readings even share its
+  # minute (Paris 17:23 local IS 15:23 UTC). The concurrency group below
+  # serializes the runs, each costs ~6 requests when calls are pending
+  # and zero when none are, and every call passes the budget guard - so
+  # the overlap buys an occasional duplicate reading, never a quota risk.
+  # Windows that straddle a month boundary get two entries, like
+  # refresh-data, and every window sits wholly inside its venue's DST
+  # period, so the offsets below are constant within each.
   schedule:
-    - cron: '23 15 * * *'
-    - cron: '23 21 * * *'
+    # All year, every day.
+    - cron: '23 15 * * *'     # All year: 15:23 UTC
+    - cron: '23 21 * * *'     # All year: 21:23 UTC
+    # Australian Open - Melbourne, AEDT (UTC+11). 10:23 local is 23:23 UTC
+    # the PREVIOUS day, so its ranges shift back one from the local dates:
+    # UTC Jan 7-31 plus Feb 1 covers local Jan 8 - Feb 2 mornings. 17:23
+    # local is 06:23 UTC the same day.
+    - cron: '23 23 7-31 1 *'  # Melbourne 10:23 local: local Jan 8 - Feb 1
+    - cron: '23 23 1 2 *'     # Melbourne 10:23 local: local Feb 2
+    - cron: '23 6 8-31 1 *'   # Melbourne 17:23 local: local Jan 8-31
+    - cron: '23 6 1-2 2 *'    # Melbourne 17:23 local: local Feb 1-2
+    # Roland Garros - Paris, CEST (UTC+2). 10:23 local = 08:23 UTC,
+    # 17:23 local = 15:23 UTC, both the same day.
+    - cron: '23 8 18-31 5 *'  # Paris 10:23 local: May 18-31
+    - cron: '23 8 1-10 6 *'   # Paris 10:23 local: Jun 1-10
+    - cron: '23 15 18-31 5 *' # Paris 17:23 local: May 18-31
+    - cron: '23 15 1-10 6 *'  # Paris 17:23 local: Jun 1-10
+    # Wimbledon - London, BST (UTC+1). 10:23 local = 09:23 UTC,
+    # 17:23 local = 16:23 UTC, both the same day.
+    - cron: '23 9 22-30 6 *'  # London 10:23 local: Jun 22-30
+    - cron: '23 9 1-15 7 *'   # London 10:23 local: Jul 1-15
+    - cron: '23 16 22-30 6 *' # London 17:23 local: Jun 22-30
+    - cron: '23 16 1-15 7 *'  # London 17:23 local: Jul 1-15
+    # US Open - New York, EDT (UTC-4). 10:23 local = 14:23 UTC,
+    # 17:23 local = 21:23 UTC, both the same day.
+    - cron: '23 14 18-31 8 *' # New York 10:23 local: Aug 18-31
+    - cron: '23 14 1-15 9 *'  # New York 10:23 local: Sep 1-15
+    - cron: '23 21 18-31 8 *' # New York 17:23 local: Aug 18-31
+    - cron: '23 21 1-15 9 *'  # New York 17:23 local: Sep 1-15
 
 permissions:
   contents: write
