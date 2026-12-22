@@ -4314,6 +4314,451 @@ async function igLabReel(sel, { out, framesDir, tag = null }) {
   return { ...probe, qaFrames };
 }
 
+// ── KEPT FORMATS (Dec 20, 2026 picks, built Dec 22, 2026) ───────────────
+// Renderers for lib/igKept.js selections, driven by buildIgSeries.js
+// series bracket, one-number, closest-poll, climb, fortnight, rivalry
+// and explainer. Same Broadcast system as the series above: volt
+// #c8f542 on #070a12, Anton, photos resolved by player id through
+// cutoutFile with a typographic fallback only (no substitute image).
+
+function keptPlayerLayers(tour, placements) {
+  // placements: [{id, x, y, h, dim}] -> composite layers at fixed height.
+  return Promise.all(placements.map(async (pl) => {
+    const f = cutoutFile(tour, pl.id);
+    if (!f) return null;
+    const img = await bCutout(f, pl.h, { dim: !!pl.dim });
+    return { input: img.buf, left: Math.round(pl.x), top: Math.round(pl.y) };
+  })).then((ls) => ls.filter(Boolean));
+}
+
+// THE BRACKET (feed, 1080x1350): one bracket card per edition.
+async function igBracketCard(sel, { out, edition = 'prediction', tag = null }) {
+  const tracked = edition === 'tracked' && sel.tracked;
+  const COLS = [{ x: 48, w: 400 }, { x: 480, w: 300 }, { x: 812, w: 220 }];
+  const QF_Y = [322, 548, 774, 1000], BOX_H = 214;
+  const SF_Y = [435, 887];
+  const photos = [];
+  const nameLayer = [];
+  const box = (c, y, h, label, voltEdge = false) => `
+  <rect x="${c.x}" y="${y}" width="${c.w}" height="${h}" rx="16" fill="${B_PANEL}" fill-opacity="0.55" stroke="${voltEdge ? B_VOLT : '#232c42'}" stroke-width="${voltEdge ? 3 : 2}"/>
+  ${T('black', label, c.x + 20, y + 36, 21, { fill: B_MUT, tracking: 2 }).svg}`;
+  const row = (c, y, player, { state = 'plain', showPct = true } = {}) => {
+    const outState = state === 'lose' || state === 'miss';
+    photos.push({ id: player.id, x: c.x + 12, y, h: 74, dim: outState });
+    const name = player.name.toUpperCase();
+    const pctStr = showPct ? pctTxt(player.prob) : '';
+    const pctW = pctStr ? measureT('anton', pctStr, 40) : 0;
+    const nameSize = fitT('anton', name, 32, c.w - 96 - pctW - 44);
+    nameLayer.push(T('anton', name, c.x + 92, y + 48, nameSize, { fill: outState ? '#5d6580' : C_WHITE }).svg);
+    if (state === 'miss') {
+      const w = measureT('anton', name, nameSize);
+      nameLayer.push(`<line x1="${c.x + 88}" y1="${y + 36}" x2="${c.x + 96 + w}" y2="${y + 36}" stroke="${B_RED}" stroke-width="5"/>`);
+    }
+    return pctStr ? T('anton', pctStr, c.x + c.w - 16, y + 50, 40, { anchor: 'end', fill: state === 'win' ? B_VOLT : outState ? '#5d6580' : C_WHITE }).svg : '';
+  };
+  // Narrow final column: name and percentage stack, as the sample's
+  // final box does, instead of squeezing onto one line.
+  const rowNarrow = (c, y, player, { state = 'plain' } = {}) => {
+    photos.push({ id: player.id, x: c.x + 12, y, h: 64, dim: state === 'lose' });
+    const name = player.name.toUpperCase();
+    nameLayer.push(T('anton', name, c.x + 84, y + 30, fitT('anton', name, 26, c.w - 96), { fill: state === 'lose' ? '#5d6580' : C_WHITE }).svg);
+    nameLayer.push(T('anton', pctTxt(player.prob), c.x + 84, y + 62, 26, { fill: state === 'win' ? B_VOLT : '#5d6580' }).svg);
+    return '';
+  };
+  let boxes = '', rowsSvg = '';
+  const qfMatches = tracked ? sel.tracked.qf : sel.qf;
+  qfMatches.forEach((m, i) => {
+    const c = COLS[0], y = QF_Y[i];
+    boxes += box(c, y, BOX_H, m.slot);
+    if (tracked && !m.correct) boxes += T('black', 'THE MISS', c.x + c.w - 20, y + 36, 21, { anchor: 'end', fill: B_RED, tracking: 2 }).svg;
+    [m.a, m.b].forEach((p, k) => {
+      const state = tracked
+        ? (p.id === m.winnerId ? 'win' : (p.id === m.callId ? 'miss' : 'lose'))
+        : (p.id === m.callId ? 'win' : 'plain');
+      rowsSvg += row(c, y + 44 + k * 84, p, { state });
+    });
+  });
+  // Connector lines QF to SF to F.
+  let lines = '';
+  QF_Y.forEach((y, i) => {
+    const mid = y + BOX_H / 2, sfMid = SF_Y[Math.floor(i / 2)] + BOX_H / 2;
+    const xm = (COLS[0].x + COLS[0].w + COLS[1].x) / 2;
+    lines += `<polyline points="${COLS[0].x + COLS[0].w},${mid} ${xm},${mid} ${xm},${sfMid} ${COLS[1].x},${sfMid}" fill="none" stroke="#232c42" stroke-width="4"/>`;
+  });
+  SF_Y.forEach((y) => {
+    const mid = y + BOX_H / 2, fMid = 628 + 140;
+    const xm = (COLS[1].x + COLS[1].w + COLS[2].x) / 2;
+    lines += `<polyline points="${COLS[1].x + COLS[1].w},${mid} ${xm},${mid} ${xm},${fMid} ${COLS[2].x},${fMid}" fill="none" stroke="#232c42" stroke-width="4"/>`;
+  });
+  if (!tracked) {
+    sel.sf.forEach((m, i) => {
+      const c = COLS[1], y = SF_Y[i];
+      boxes += box(c, y, BOX_H, `SEMIFINAL ${i + 1}`);
+      [m.a, m.b].forEach((p, k) => { rowsSvg += row(c, y + 44 + k * 84, p, { state: p.id === m.callId ? 'win' : 'plain' }); });
+    });
+    const c = COLS[2], y = 628;
+    boxes += box(c, y, 280, 'FINAL', true);
+    [sel.final.a, sel.final.b].forEach((p, k) => { rowsSvg += rowNarrow(c, y + 44 + k * 72, p, { state: p.id === sel.final.callId ? 'win' : 'plain' }); });
+    boxes += `${bPara(c.x + 14, y + 280 - 52, c.w - 28, 40, B_VOLT, 6)}${T('black', `CHAMPION: ${last(sel.champion.name).toUpperCase()}`, c.x + c.w / 2, y + 280 - 24, fitT('black', `CHAMPION: ${last(sel.champion.name).toUpperCase()}`, 19, c.w - 44, 1), { anchor: 'middle', fill: B_INK, tracking: 1 }).svg}`;
+  } else {
+    sel.tracked.sfNext.forEach((m, i) => {
+      const c = COLS[1], y = SF_Y[i];
+      boxes += box(c, y, BOX_H, `SEMIFINAL ${i + 1}`);
+      boxes += T('black', 'NEXT MATCH DAY', c.x + 20, y + 66, 18, { fill: B_VOLT, tracking: 2 }).svg;
+      [m.a, m.b].forEach((p, k) => { rowsSvg += row(c, y + 62 + k * 80, p, { state: 'plain', showPct: false }); });
+    });
+    const c = COLS[2], y = 628;
+    boxes += box(c, y, 280, 'FINAL', true);
+    boxes += `${T('anton', 'SET BY THE', c.x + 20, y + 96, 30, { fill: B_MUT }).svg}${T('anton', 'SEMIFINALS', c.x + 20, y + 132, 30, { fill: B_MUT }).svg}`;
+    boxes += `${T('black', 'CHAMPION CALL', c.x + 20, y + 216, fitT('black', 'CHAMPION CALL', 19, c.w - 40, 2), { fill: B_MUT, tracking: 2 }).svg}${T('anton', sel.tracked.championAlive ? last(sel.champion.name).toUpperCase() : 'OUT', c.x + 20, y + 252, 30, { fill: sel.tracked.championAlive ? B_VOLT : B_RED }).svg}`;
+  }
+  const headRight = tracked
+    ? `${T('black', 'QUARTERFINALS DONE', PT_W - 64, 138, 22, { anchor: 'end', fill: B_VOLT, tracking: 2 }).svg}${T('black', `${sel.tracked.callsCorrect} OF ${sel.tracked.callsTotal} CALLS RIGHT`, PT_W - 64, 170, 22, { anchor: 'end', fill: C_WHITE, tracking: 2 }).svg}`
+    : T('black', 'THE MODEL\'S ROAD TO THE FINAL', PT_W - 64, 150, 22, { anchor: 'end', fill: B_MUT, tracking: 2 }).svg;
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${lines}
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} ${sel.tour}${tracked ? ' - tracked update' : ''}`, 204)}
+  ${bHeadline('THE BRACKET', 312, 108)}
+  ${headRight}
+  ${boxes}
+  ${rowsSvg}
+  ${bLower({ left: tracked ? `${sel.tracked.callsCorrect} OF ${sel.tracked.callsTotal} CALLS RIGHT` : `CHAMPION CALL: ${sel.champion.name.toUpperCase()}`, right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}
+  </svg>`;
+  const topSvg = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">${nameLayer.join('')}</svg>`;
+  const layers = [{ input: await bRaster(base), left: 0, top: 0 },
+    ...(await keptPlayerLayers(sel.tour, photos)),
+    { input: await bRaster(topSvg), left: 0, top: 0 }];
+  await renderOnTo(out, await bInkBuf(), layers);
+}
+
+async function igBracketCover(sel, { out, tag = null }) {
+  const champFile = cutoutFile(sel.tour, sel.champion.id);
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow(`${sel.event} ${sel.tour} - from the quarterfinals`, 190)}
+  ${T('anton', 'THE', 60, 420, 150, { fill: C_WHITE }).svg}
+  ${T('anton', 'BRACKET', 60, 568, 150, { fill: B_VOLT }).svg}
+  ${T('bodyMed', 'from the quarterfinals. every call on the record, tracked as the day goes.', 64, 640, fitT('bodyMed', 'from the quarterfinals. every call on the record, tracked as the day goes.', 30, 560), { fill: B_MUT }).svg}
+  <rect x="48" y="1020" width="640" height="118" rx="14" fill="${B_PANEL}"/>
+  ${T('black', 'THE MODEL\'S CHAMPION', 72, 1058, 22, { fill: B_MUT, tracking: 2 }).svg}
+  ${T('anton', sel.champion.name.toUpperCase(), 72, 1112, fitT('anton', sel.champion.name.toUpperCase(), 44, 590), { fill: B_VOLT }).svg}
+  ${T('bodyMed', '8 players. 7 matches. called today, graded as it happens.', 64, 1190, 28, { fill: B_MUT }).svg}
+  ${bLower({ left: 'THE BRACKET', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}
+  </svg>`;
+  const layers = [{ input: await bRaster(base), left: 0, top: 0 }];
+  if (champFile) {
+    const img = await bCutout(champFile, 560);
+    layers.splice(1, 0, { input: img.buf, left: PT_W - 30 - img.w, top: 1130 - img.h });
+  }
+  await renderOnTo(out, await bInkBuf(), layers);
+}
+
+async function igBracketCloser(sel, { out, tag = null }) {
+  const t = sel.tracked;
+  const miss = t.qf.find((m) => !m.correct);
+  const champFile = cutoutFile(sel.tour, sel.champion.id);
+  const base = `<svg width="${PT_W}" height="${PT_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${PT_W}" height="${PT_H}" fill="${B_INK}"/>
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow('the bracket - tracked', 190)}
+  ${T('anton', `${t.callsCorrect} OF ${t.callsTotal}`, 60, 400, fitT('anton', `${t.callsCorrect} OF ${t.callsTotal}`, 190, PT_W - 128), { fill: B_VOLT }).svg}
+  ${T('anton', 'QUARTERFINAL CALLS RIGHT.', 60, 500, fitT('anton', 'QUARTERFINAL CALLS RIGHT.', 62, PT_W - 128), { fill: C_WHITE }).svg}
+  ${T('bodyMed', miss ? `the miss: ${miss.callName}, beaten by ${miss.winnerName}. it stays on the bracket.` : 'no misses in the quarterfinals.', 64, 580, fitT('bodyMed', miss ? `the miss: ${miss.callName}, beaten by ${miss.winnerName}. it stays on the bracket.` : 'no misses.', 32, PT_W - 128), { fill: C_WHITE }).svg}
+  <line x1="64" y1="660" x2="${PT_W - 64}" y2="660" stroke="#232c42" stroke-width="3"/>
+  ${T('black', 'NEXT: THE SEMIFINALS', 64, 724, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${t.sfNext.map((m, i) => T('anton', `${m.a.name.toUpperCase()} VS ${m.b.name.toUpperCase()}`, 60, 800 + i * 76, fitT('anton', `${m.a.name.toUpperCase()} VS ${m.b.name.toUpperCase()}`, 54, PT_W - 128), { fill: C_WHITE }).svg).join('')}
+  ${T('bodyMed', `the champion call is ${t.championAlive ? 'still standing' : 'out'}: ${sel.champion.name}.`, 64, 1000, 30, { fill: B_MUT }).svg}
+  ${bLower({ left: 'THE BRACKET - TRACKED', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}
+  </svg>`;
+  const layers = [{ input: await bRaster(base), left: 0, top: 0 }];
+  if (champFile && t.championAlive) {
+    const img = await bCutout(champFile, 280);
+    layers.splice(1, 0, { input: img.buf, left: PT_W - 20 - img.w, top: 1210 - img.h });
+  }
+  await renderOnTo(out, await bInkBuf(), layers);
+}
+
+// ONE NUMBER (story): one giant percentage, link sticker slot.
+async function igOneNumberStory(sel, { out, tag = null, link = null }) {
+  const favFile = cutoutFile(sel.tour, sel.favId);
+  const oppFile = cutoutFile(sel.tour, sel.oppId);
+  const comps = [];
+  if (oppFile) { const img = await bCutout(oppFile, 430, { dim: true }); comps.push({ input: img.buf, left: 20, top: 1560 - img.h }); }
+  if (favFile) { const img = await bCutout(favFile, 560); comps.push({ input: img.buf, left: ST_W - 10 - img.w, top: 1560 - img.h }); }
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bTop({ chip: sel.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow('one number - the most one-sided call today', 200)}
+  ${T('anton', pctTxt(sel.favProb), ST_W / 2, 700, fitT('anton', pctTxt(sel.favProb), 430, ST_W - 96), { anchor: 'middle', fill: B_VOLT }).svg}
+  ${T('anton', `${sel.favName.toUpperCase()} TO BEAT ${sel.oppName.toUpperCase()}`, ST_W / 2, 830, fitT('anton', `${sel.favName.toUpperCase()} TO BEAT ${sel.oppName.toUpperCase()}`, 54, ST_W - 128), { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('black', sel.backingLine, ST_W / 2, 892, fitT('black', sel.backingLine, 24, ST_W - 160, 2), { anchor: 'middle', fill: B_MUT, tracking: 2 }).svg}
+  <rect x="240" y="1000" width="600" height="140" fill="none" stroke="${B_VOLT}" stroke-width="4" stroke-dasharray="18 12"/>
+  ${T('black', 'LINK STICKER - THE MATCH PAGE', ST_W / 2, 1062, 24, { anchor: 'middle', fill: C_WHITE, tracking: 2 }).svg}
+  ${T('black', 'ADDED AT POSTING - FULL LINK IN THE PACKAGE', ST_W / 2, 1102, fitT('black', 'ADDED AT POSTING - FULL LINK IN THE PACKAGE', 19, 560, 1), { anchor: 'middle', fill: B_MUT, tracking: 1 }).svg}
+  ${bStoryLower({ left: 'ONE NUMBER', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}
+  </svg>`;
+  await renderOnTo(out, await bStoryInkBuf(), [
+    { input: await bStoryRaster(base), left: 0, top: 0 }, ...comps]);
+}
+
+// CLOSEST MATCH POLL (story pair): the poll frame carries no model
+// number by construction - its view has no probability field.
+async function igClosestPollStory(poll, { out, tag = null }) {
+  const f1 = cutoutFile(poll.tour, poll.p1);
+  const f2 = cutoutFile(poll.tour, poll.p2);
+  const comps = [];
+  if (f1) { const img = await bCutout(f1, 620); comps.push({ input: img.buf, left: 30, top: 1330 - img.h }); }
+  if (f2) { const img = await bCutout(f2, 620); comps.push({ input: img.buf, left: ST_W - 30 - img.w, top: 1330 - img.h }); }
+  const zone = (x, name) => `
+  <rect x="${x}" y="1420" width="440" height="280" fill="none" stroke="${B_VOLT}" stroke-width="4" stroke-dasharray="18 12"/>
+  ${T('anton', last(name).toUpperCase(), x + 220, 1500, fitT('anton', last(name).toUpperCase(), 44, 400), { anchor: 'middle', fill: C_WHITE }).svg}
+  ${T('black', 'POLL STICKER GOES HERE', x + 220, 1640, 20, { anchor: 'middle', fill: B_MUT, tracking: 2 }).svg}`;
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bTop({ chip: poll.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow('closest match poll - the tightest call today', 200)}
+  ${T('anton', 'WHO WINS?', 60, 430, fitT('anton', 'WHO WINS?', 170, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `${poll.name1.toUpperCase()} VS ${poll.name2.toUpperCase()}`, 60, 560, fitT('anton', `${poll.name1.toUpperCase()} VS ${poll.name2.toUpperCase()}`, 58, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('bodyMed', 'the model number lands in the next story. vote first.', 64, 640, 32, { fill: B_MUT }).svg}
+  ${zone(64, poll.name1)}
+  ${zone(ST_W - 64 - 440, poll.name2)}
+  ${bStoryLower({ left: 'YOUR CALL COUNTS TOO', right: ['THE REVEAL IS NEXT'] })}
+  </svg>`;
+  await renderOnTo(out, await bStoryInkBuf(), [
+    { input: await bStoryRaster(base), left: 0, top: 0 }, ...comps]);
+}
+
+async function igClosestRevealStory(reveal, { out, tag = null }) {
+  const favFile = cutoutFile(reveal.tour, reveal.favId);
+  const comps = [];
+  if (favFile) { const img = await bCutout(favFile, 540); comps.push({ input: img.buf, left: ST_W - 10 - img.w, top: 1520 - img.h }); }
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bTop({ chip: reveal.event, chipKind: 'volt' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow('closest match poll - the reveal', 200)}
+  ${T('anton', 'THE MODEL SAYS', 60, 420, fitT('anton', 'THE MODEL SAYS', 120, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', reveal.favName.toUpperCase(), 60, 556, fitT('anton', reveal.favName.toUpperCase(), 96, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', pctTxt(reveal.favProb), 60, 856, fitT('anton', pctTxt(reveal.favProb), 280, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('black', reveal.backingLine, 64, 946, fitT('black', reveal.backingLine, 24, 580, 2), { fill: B_MUT, tracking: 2 }).svg}
+  ${T('bodyMed', 'as close to a coin flip as a call gets. it grades like every other call.', 64, 1010, fitT('bodyMed', 'as close to a coin flip as a call gets. it grades like every other call.', 30, 560), { fill: B_MUT }).svg}
+  ${bStoryLower({ left: 'THE REVEAL', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}
+  </svg>`;
+  await renderOnTo(out, await bStoryInkBuf(), [
+    { input: await bStoryRaster(base), left: 0, top: 0 }, ...comps]);
+}
+
+// PLAIN EXPLAINER (story): concept, two plain lines, one live example.
+async function igExplainerStory(exp, { out, tag = null }) {
+  const words = exp.concept.split(' ');
+  const mid = Math.ceil(words.length / 2);
+  const line1 = words.slice(0, mid).join(' '), line2 = words.slice(mid).join(' ');
+  const exLines = exp.lines.flatMap((ln) => wrapT('body', ln, 40, ST_W - 160));
+  let y = 700;
+  const bodySvg = exLines.map((ln) => { const s = T('body', ln, 64, y, 40, { fill: C_WHITE }).svg; y += 54; return s; }).join('');
+  const base = `<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${ST_W}" height="${ST_H}" fill="${B_INK}"/>
+  ${bTop({ chip: 'Plain Explainer', chipKind: 'ghost' })}
+  ${bTagSvg(tag)}
+  ${bEyebrow('one idea, in plain english', 200)}
+  ${T('anton', line1.toUpperCase(), 60, 420, fitT('anton', line1.toUpperCase(), 130, ST_W - 128), { fill: C_WHITE }).svg}
+  ${line2 ? T('anton', line2.toUpperCase(), 60, 550, fitT('anton', line2.toUpperCase(), 130, ST_W - 128), { fill: B_VOLT }).svg : ''}
+  ${bodySvg}
+  <rect x="64" y="1080" width="${ST_W - 128}" height="300" fill="${B_PANEL}"/>
+  ${T('black', 'ONE LIVE EXAMPLE', 88, 1140, 24, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', `${exp.example.name1.toUpperCase()} VS ${exp.example.name2.toUpperCase()}`, 88, 1210, fitT('anton', `${exp.example.name1.toUpperCase()} VS ${exp.example.name2.toUpperCase()}`, 44, ST_W - 176), { fill: C_WHITE }).svg}
+  ${wrapT('black', exp.example.line, 25, ST_W - 200, 1).map((ln, i) => T('black', ln, 88, 1268 + i * 36, 25, { fill: B_NAME, tracking: 1 }).svg).join('')}
+  ${T('black', 'THE CALL WE ARE GRADED HARDEST ON', 88, 1340, 22, { fill: B_VOLT, tracking: 2 }).svg}
+  ${bStoryLower({ left: 'PLAIN ENGLISH', right: ['ONE IDEA - ONE EXAMPLE'] })}
+  </svg>`;
+  await renderTo(out, base);
+}
+
+// THE CLIMB (reel): the rating line drawn match by match.
+async function igClimbReel(sel, { out, framesDir }) {
+  const FPS = 24, TITLE = 30, DRAW = 110, END = 66, TOTAL = TITLE + DRAW + END;
+  const series = sel.series;
+  const vals = series.map((s) => s[1]);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const X0 = 84, X1 = ST_W - 84, Y0 = 560, Y1 = 1300;
+  const px = (i) => X0 + (i / Math.max(1, series.length - 1)) * (X1 - X0);
+  const py = (v) => Y1 - ((v - min) / Math.max(1, max - min)) * (Y1 - Y0);
+  const photoFile = cutoutFile(sel.tour || 'atp', sel.id);
+  const photo = photoFile ? await bCutout(photoFile, 560) : null;
+  const chartFrame = (upto) => {
+    const pts = series.slice(0, upto + 1).map((s, i) => `${px(i).toFixed(1)},${py(s[1]).toFixed(1)}`).join(' ');
+    const cur = series[upto];
+    const lx = Math.min(px(upto), ST_W - 300), ly = Math.max(py(cur[1]) - 90, Y0 - 40);
+    return reelSvgWrap(`
+  ${bTop({ chip: 'The Climb', chipKind: 'ghost' })}
+  ${T('black', `${sel.name.toUpperCase()} - ELO, MATCH BY MATCH`, 64, 200, fitT('black', `${sel.name.toUpperCase()} - ELO, MATCH BY MATCH`, 26, ST_W - 128, 3), { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', sel.name.toUpperCase(), 60, 330, fitT('anton', sel.name.toUpperCase(), 84, ST_W - 128), { fill: C_WHITE }).svg}
+  <line x1="${X0}" y1="${Y1}" x2="${X1}" y2="${Y1}" stroke="#232c42" stroke-width="3"/>
+  <polyline points="${pts}" fill="none" stroke="${B_VOLT}" stroke-width="6"/>
+  <circle cx="${px(upto)}" cy="${py(cur[1])}" r="13" fill="${B_VOLT}"/>
+  <rect x="${lx - 14}" y="${ly - 52}" width="270" height="72" fill="${B_PANEL}"/>
+  ${T('anton', String(cur[1]), lx, ly, 44, { fill: C_WHITE }).svg}
+  ${T('black', String(cur[0]), 64, 1420, 24, { fill: B_MUT, tracking: 2 }).svg}
+  ${T('black', String(series[series.length - 1][0]), ST_W - 64, 1420, 24, { anchor: 'end', fill: B_MUT, tracking: 2 }).svg}
+  ${bStoryLower({ left: 'THE CLIMB', right: ['REAL DATA ONLY'] })}`);
+  };
+  const titleFrame = () => reelSvgWrap(`
+  ${bTop({ chip: 'The Climb', chipKind: 'ghost' })}
+  ${T('anton', 'THE', 60, 700, 170, { fill: C_WHITE }).svg}
+  ${T('anton', 'CLIMB', 60, 880, 170, { fill: B_VOLT }).svg}
+  ${T('black', `LAST ${sel.window} MATCHES - BAR: +${sel.bar} ELO`, 64, 990, 26, { fill: C_WHITE, tracking: 3 }).svg}
+  ${bStoryLower({ left: 'THE CLIMB', right: ['REAL DATA ONLY'] })}`);
+  const endText = `
+  ${bTop({ chip: 'The Climb', chipKind: 'ghost' })}
+  ${T('anton', sel.name.toUpperCase(), 60, 380, fitT('anton', sel.name.toUpperCase(), 96, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `+${sel.delta}`, 60, 580, 190, { fill: B_VOLT }).svg}
+  ${T('black', `OVER THE LAST ${sel.window} MATCHES - NOW AT ${sel.current}`, 64, 650, fitT('black', `OVER THE LAST ${sel.window} MATCHES - NOW AT ${sel.current}`, 26, ST_W - 128, 2), { fill: C_WHITE, tracking: 2 }).svg}
+  ${T('black', `MODEL NO. ${sel.modelRank}${sel.rank != null ? ` - PRINTED RANK NO. ${sel.rank}` : ''}`, 64, 710, fitT('black', `MODEL NO. ${sel.modelRank}${sel.rank != null ? ` - PRINTED RANK NO. ${sel.rank}` : ''}`, 26, ST_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg}
+  ${T('anton', 'THE PRINTED RANKINGS HAVE NOT CAUGHT UP.', 60, 1560, fitT('anton', 'THE PRINTED RANKINGS HAVE NOT CAUGHT UP.', 44, ST_W - 128), { fill: C_WHITE }).svg}
+  ${bStoryLower({ left: 'THE CLIMB', right: ['REAL DATA ONLY'] })}`;
+  const endFrame = () => reelSvgWrap(endText);
+  const endTextRaster = async () => sharp(Buffer.from(`<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">${endText}</svg>`), { density: 144 }).resize(ST_W, ST_H).png().toBuffer();
+  await writeFrames(framesDir, TOTAL, async (i) => {
+    if (i < TITLE) return bStoryRaster(titleFrame());
+    if (i < TITLE + DRAW) {
+      const upto = Math.max(1, Math.floor(((i - TITLE) / DRAW) * (series.length - 1)));
+      return bStoryRaster(chartFrame(upto));
+    }
+    if (!photo) return bStoryRaster(endFrame());
+    return sharp(await bStoryInkBuf()).composite([
+      { input: photo.buf, left: ST_W - 20 - photo.w, top: 1380 - photo.h },
+      { input: await endTextRaster(), left: 0, top: 0 },
+    ]).png().toBuffer();
+  });
+  return stitchReel(framesDir, out, FPS);
+}
+
+// ONE PLAYER, ONE FORTNIGHT (reel, FAST): the title race bar race cut
+// to 10 to 12 seconds. Frame budget: title 36, end 60, the rest split
+// evenly across snapshot steps, so the total lands on the target for
+// any snapshot count and no step lingers.
+async function igFortnightReel(sel, { out, framesDir }) {
+  const FPS = sel.timing.fps;
+  const TITLE = 36, END = 60;
+  const steps = sel.snapshots.length - 1;
+  const perStep = Math.max(8, Math.min(20, Math.round((sel.timing.targetSec * FPS - TITLE - END) / steps)));
+  const TOTAL = TITLE + perStep * steps + END;
+  const snaps = sel.snapshots;
+  const names = sel.race.top5.map((p) => p.name);
+  const maxProb = Math.max(...snaps.flatMap((s) => names.map((n) => s.odds?.[n] || 0)), 0.01);
+  const barFrame = (pos) => {
+    const i0 = Math.min(snaps.length - 1, Math.floor(pos));
+    const i1 = Math.min(snaps.length - 1, i0 + 1);
+    const frac = pos - i0;
+    const vals = names.map((n) => {
+      const a = snaps[i0].odds?.[n], b = snaps[i1].odds?.[n];
+      if (a == null && b == null) return null;
+      if (a == null) return { name: n, v: frac > 0 ? b : null };
+      if (b == null) return { name: n, v: a };
+      return { name: n, v: a + (b - a) * frac };
+    }).filter((r) => r && r.v != null).sort((x, y) => y.v - x.v);
+    let y = 620;
+    const bars = vals.map((r, rank) => {
+      const w = Math.max(30, (r.v / maxProb) * (ST_W - 320));
+      const s = `
+  <rect x="64" y="${y}" width="${w}" height="92" fill="${rank === 0 ? B_VOLT : B_PANEL}"/>
+  ${T('anton', r.name.toUpperCase(), 88, y + 60, fitT('anton', r.name.toUpperCase(), 40, 560), { fill: rank === 0 ? B_INK : C_WHITE }).svg}
+  ${T('anton', pctTxt(r.v), ST_W - 64, y + 62, 46, { anchor: 'end', fill: r.name === sel.featured.name ? B_VOLT : C_WHITE }).svg}`;
+      y += 128;
+      return s;
+    }).join('');
+    return reelSvgWrap(`
+  ${bTop({ chip: sel.race.event, chipKind: 'volt' })}
+  ${T('black', `ONE PLAYER, ONE FORTNIGHT - ${sel.race.tour.toUpperCase()}`, 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', fmtDate(snaps[Math.round(pos)].date).toUpperCase(), 60, 330, 84, { fill: C_WHITE }).svg}
+  ${bars}
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}`);
+  };
+  const f = sel.featured;
+  const photoFile = cutoutFile(sel.race.tour, f.id);
+  const photo = photoFile ? await bCutout(photoFile, 520) : null;
+  const endText = `
+  ${bTop({ chip: sel.race.event, chipKind: 'volt' })}
+  ${T('black', 'ONE PLAYER, ONE FORTNIGHT', 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', f.name.toUpperCase(), 60, 360, fitT('anton', f.name.toUpperCase(), 100, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `${pctTxt(f.from)} TO ${pctTxt(f.to)}`, 60, 520, fitT('anton', `${pctTxt(f.from)} TO ${pctTxt(f.to)}`, 110, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('black', `+${Math.round(f.delta * 100)} POINTS IN ${snaps.length} SNAPSHOTS - THE BIGGEST MOVE IN THE RACE`, 64, 600, fitT('black', `+${Math.round(f.delta * 100)} POINTS IN ${snaps.length} SNAPSHOTS - THE BIGGEST MOVE IN THE RACE`, 25, ST_W - 128, 1), { fill: C_WHITE, tracking: 1 }).svg}
+  ${sel.race.top5.map((p, i) => `${T('anton', p.name.toUpperCase(), 64, 720 + i * 84, fitT('anton', p.name.toUpperCase(), 40, 600), { fill: C_WHITE }).svg}${T('anton', pctTxt(p.prob), ST_W - 64, 720 + i * 84, 46, { anchor: 'end', fill: B_VOLT }).svg}`).join('')}
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}`;
+  const endFrame = () => reelSvgWrap(endText);
+  const endTextRaster = async () => sharp(Buffer.from(`<svg width="${ST_W}" height="${ST_H}" xmlns="http://www.w3.org/2000/svg">${endText}</svg>`), { density: 144 }).resize(ST_W, ST_H).png().toBuffer();
+  const titleFrame = () => reelSvgWrap(`
+  ${bTop({ chip: sel.race.event, chipKind: 'volt' })}
+  ${T('anton', 'ONE PLAYER,', 60, 700, fitT('anton', 'ONE PLAYER,', 150, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', 'ONE FORTNIGHT', 60, 860, fitT('anton', 'ONE FORTNIGHT', 150, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('black', `${sel.race.event.toUpperCase()} ${sel.race.tour.toUpperCase()} - ${snaps.length} SNAPSHOTS, FAST`, 64, 960, fitT('black', `${sel.race.event.toUpperCase()} ${sel.race.tour.toUpperCase()} - ${snaps.length} SNAPSHOTS, FAST`, 26, ST_W - 128, 2), { fill: C_WHITE, tracking: 2 }).svg}
+  ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}`);
+  await writeFrames(framesDir, TOTAL, async (i) => {
+    if (i < TITLE) return bStoryRaster(titleFrame());
+    if (i < TITLE + perStep * steps) {
+      const pos = ((i - TITLE) / (perStep * steps)) * steps;
+      return bStoryRaster(barFrame(pos));
+    }
+    if (!photo) return bStoryRaster(endFrame());
+    return sharp(await bStoryInkBuf()).composite([
+      { input: photo.buf, left: ST_W - 20 - photo.w, top: 1420 - photo.h },
+      { input: await endTextRaster(), left: 0, top: 0 },
+    ]).png().toBuffer();
+  });
+  const probe = await stitchReel(framesDir, out, FPS);
+  return { ...probe, frames: TOTAL, seconds: TOTAL / FPS };
+}
+
+// RIVALRY, BY THE NUMBERS (reel, FAST): about 12 seconds, the last
+// five graded meetings stepping through quickly, ending on the head
+// to head line when no current pair price exists.
+async function igRivalryReel(sel, { out, framesDir }) {
+  const FPS = sel.timing.fps, TITLE = 36, PER = 40, END = 52;
+  const TOTAL = TITLE + PER * sel.meetings.length + END;
+  const titleFrame = () => reelSvgWrap(`
+  ${bTop({ chip: 'Rivalry', chipKind: 'ghost' })}
+  ${T('anton', 'RIVALRY,', 60, 700, fitT('anton', 'RIVALRY,', 160, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', 'BY THE NUMBERS', 60, 870, fitT('anton', 'BY THE NUMBERS', 160, ST_W - 128), { fill: B_VOLT }).svg}
+  ${T('anton', `${sel.meetings[0].winnerName.toUpperCase()} VS ${sel.meetings[0].loserName.toUpperCase()}`, 60, 990, fitT('anton', `${sel.meetings[0].winnerName.toUpperCase()} VS ${sel.meetings[0].loserName.toUpperCase()}`, 48, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('black', `THE LAST ${sel.meetings.length} GRADED MEETINGS, FAST`, 64, 1060, 26, { fill: B_MUT, tracking: 3 }).svg}
+  ${bStoryLower({ left: 'RIVALRY', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}`);
+  const meetingFrame = (m, idx) => {
+    const sets = m.score.split(/\s+/).filter(Boolean);
+    const bug = sets.map((s, i) => `<rect x="${64 + i * 118}" y="880" width="104" height="86" fill="${B_PANEL}"/>${T('anton', s, 64 + i * 118 + 52, 942, fitT('anton', s, 38, 92), { anchor: 'middle', fill: C_WHITE }).svg}`).join('');
+    return reelSvgWrap(`
+  ${bTop({ chip: m.event, chipKind: 'volt' })}
+  ${T('black', `MEETING ${idx + 1} OF ${sel.meetings.length} - ${fmtDate(m.date).toUpperCase()} - ${String(m.surface).toUpperCase()}`, 64, 200, fitT('black', `MEETING ${idx + 1} OF ${sel.meetings.length} - ${fmtDate(m.date).toUpperCase()} - ${String(m.surface).toUpperCase()}`, 26, ST_W - 128, 2), { fill: B_VOLT, tracking: 2 }).svg}
+  ${T('anton', m.winnerName.toUpperCase(), 60, 400, fitT('anton', m.winnerName.toUpperCase(), 92, ST_W - 128), { fill: C_WHITE }).svg}
+  ${T('anton', `DEF. ${m.loserName.toUpperCase()}`, 60, 500, fitT('anton', `DEF. ${m.loserName.toUpperCase()}`, 54, ST_W - 128), { fill: B_MUT }).svg}
+  ${T('black', m.event.toUpperCase(), 64, 580, 26, { fill: B_MUT, tracking: 3 }).svg}
+  ${bug}
+  ${T('black', `THE MODEL BACKED ${m.pickName.toUpperCase()} AT ${pctTxt(m.pickProb)}`, 64, 1080, fitT('black', `THE MODEL BACKED ${m.pickName.toUpperCase()} AT ${pctTxt(m.pickProb)}`, 27, ST_W - 128, 1), { fill: B_VOLT, tracking: 1 }).svg}
+  ${bStoryLower({ left: 'RIVALRY', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}`);
+  };
+  const endFrame = () => reelSvgWrap(`
+  ${bTop({ chip: 'Rivalry', chipKind: 'ghost' })}
+  ${T('black', sel.ending.kind === 'h2h' ? 'NO CURRENT PRICE FOR THE NEXT MEETING' : 'THE NEXT MEETING IS PRICED', 64, 400, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('anton', sel.ending.line, 60, 560, fitT('anton', sel.ending.line, 84, ST_W - 128), { fill: C_WHITE }).svg}
+  ${sel.ending.form ? T('black', sel.ending.form, 64, 660, fitT('black', sel.ending.form, 26, ST_W - 128, 2), { fill: B_MUT, tracking: 2 }).svg : ''}
+  ${bStoryLower({ left: 'RIVALRY', right: ['EVERY CALL PUBLIC - GRADED DAILY'] })}`);
+  await writeFrames(framesDir, TOTAL, async (i) => {
+    if (i < TITLE) return bStoryRaster(titleFrame());
+    const bi = Math.floor((i - TITLE) / PER);
+    if (bi < sel.meetings.length) return bStoryRaster(meetingFrame(sel.meetings[bi], bi));
+    return bStoryRaster(endFrame());
+  });
+  const probe = await stitchReel(framesDir, out, FPS);
+  return { ...probe, frames: TOTAL, seconds: TOTAL / FPS };
+}
+
 module.exports = {
   igCallsCover, igMatchCard, igReceiptsCover, igReceiptCard, igRecordCloser,
   igScoreboardCard, igOddsMovementCard,
@@ -4321,6 +4766,9 @@ module.exports = {
   igCrowdCard, igTitleRaceCard, igNoCallCard, igWmlCard,
   igKnockoutCover, igKnockoutStory, igKnockoutRecordStory, igKnockoutPollStory,
   igTitleRaceReel, igKnockoutReel, igLabReel,
+  igBracketCard, igBracketCover, igBracketCloser,
+  igOneNumberStory, igClosestPollStory, igClosestRevealStory, igExplainerStory,
+  igClimbReel, igFortnightReel, igRivalryReel,
   pickCorrect, pickFav, pickProbP1, pickFavProb, isUpsetPick,
   marketDisagrees, marketProbOfOurPick, paletteFor,
   fmtDate, last, pctTxt, SITE, PT_W, PT_H, SQ, ST_W, ST_H,
