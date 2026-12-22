@@ -43,6 +43,11 @@ on:
   # the refresh stays manual-only. Every window sits wholly inside its
   # venue's DST period, so the offsets below are constant within each.
   schedule:
+    # Australian warm-up week (United Cup, Brisbane, Adelaide) - same AEDT
+    # anchor as the Open. Results in this week move the Open title odds
+    # daily, so the refresh runs daily here too, bridging into the Open
+    # window: UTC Jan 1-6 covers local Jan 2-7.
+    - cron: '37 21 1-6 1 *'    # Australian warm-up week: local Jan 2-7
     # Australian Open - Melbourne, AEDT (UTC+11). 08:37 local is 21:37 UTC the
     # PREVIOUS day, so these ranges are shifted back one from the local dates:
     # UTC Jan 7-31 covers local Jan 8 - Feb 1, and UTC Feb 1 covers local Feb 2.
