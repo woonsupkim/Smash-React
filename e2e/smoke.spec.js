@@ -431,17 +431,23 @@ test('every page names one authoritative URL', async ({ page }) => {
 
 test('the Instagram follow appears where it should, and nowhere it should not', async ({ page }) => {
   const errors = collectErrors(page);
-  const URL = 'https://www.instagram.com/smash.tennis.simulator/';
+  const URL = 'https://www.instagram.com/smashcalls';
+  const THREADS_URL = 'https://www.threads.com/@smashcalls';
 
   // Site-wide in the footer, so it is always findable without ever being in
-  // the way. Every page gets exactly one.
+  // the way. Every page gets exactly one of each: the Instagram follow, and
+  // the Threads profile beside it (the pair render together by design).
   for (const route of ['/', '/track-record', '/edge', '/model']) {
     await page.goto(route);
     await page.waitForTimeout(400);
-    const inline = page.locator('.site-footer a.follow-cta');
+    const inline = page.locator('.site-footer a.follow-cta.ig');
     // eslint-disable-next-line jest/valid-expect
     expect(await inline.count(), `${route} footer follow`).toBe(1);
     await expect(inline).toHaveAttribute('href', URL);
+    const threads = page.locator('.site-footer a.follow-cta.th');
+    // eslint-disable-next-line jest/valid-expect
+    expect(await threads.count(), `${route} footer threads`).toBe(1);
+    await expect(threads).toHaveAttribute('href', THREADS_URL);
     // A new tab that cannot reach back through window.opener, and no referrer.
     await expect(inline).toHaveAttribute('rel', /noopener/);
     await expect(inline).toHaveAttribute('rel', /noreferrer/);

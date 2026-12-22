@@ -1,5 +1,23 @@
-/* The Instagram follow. Two shapes: a quiet inline link for footers, and a
+/* The social follow. Two shapes: a quiet inline link for footers, and a
    real CTA band for the places that have just delivered something. */
+/* The pair travels as one unit: Instagram and Threads side by side wherever
+   FollowCta renders, inline in the footer, two bands sharing the row in the
+   CTA placements. */
+.follow-cta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.follow-cta-group.band {
+  display: flex;
+  width: 100%;
+  gap: 0.75rem;
+}
+.follow-cta-group.band .follow-cta.band {
+  flex: 1 1 0;
+  width: auto;
+}
 .follow-cta {
   display: inline-flex;
   align-items: center;
@@ -57,4 +75,7 @@
 @media (max-width: 560px) {
   .follow-cta.band { align-items: flex-start; }
   .follow-cta-go { display: none; }
+  /* Two bands side by side get cramped on a phone; stack them instead. */
+  .follow-cta-group.band { flex-direction: column; }
+  .follow-cta-group.band .follow-cta.band { width: 100%; }
 }

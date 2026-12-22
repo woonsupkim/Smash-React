@@ -543,6 +543,7 @@ export default function TrackRecord() {
             </p>
             <div className="track-header-meta">
               <Link className="track-method-link" to="/methodology">How it works →</Link>
+              <Link className="track-method-link" to="/digests">The Digests · every edition sent →</Link>
               <Link className="track-model-version" to="/changelog">Model v{MODEL_VERSION} · changelog</Link>
               {refreshedLabel && (
                 <span className={`track-refreshed${isStale ? ' stale' : ''}`}>
