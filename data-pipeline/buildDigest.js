@@ -65,7 +65,7 @@ const SITE = (process.env.SITE_URL || 'https://smash-react.vercel.app').replace(
 // The Instagram handle, in the footer rather than in the body: these go to
 // people who already subscribed, so the email owes them the day's calls
 // first and a second ask last. Mirrors src/components/FollowCta.js.
-const INSTAGRAM_URL = 'https://www.instagram.com/smash.tennis.simulator/';
+const INSTAGRAM_URL = 'https://www.instagram.com/smashcalls/';
 
 // The email wears the product's own skin. It used to be a light grey page
 // with a white 14px-rounded card, system UI type and pastel callouts, which

@@ -1,5 +1,5 @@
 /**
- * Instagram package generator - one day of @smash.tennis.simulator,
+ * Instagram package generator - one day of @smashcalls,
  * assembled for approval. NOTHING is posted by this script, ever: the
  * upgrade plan's posting rule is that the user approves every post, so
  * this stops at a reviewable package.
