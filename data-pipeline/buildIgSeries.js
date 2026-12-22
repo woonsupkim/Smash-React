@@ -9,7 +9,10 @@
  *        [--takeaway TEXT]   (lab only: replace the closing sentence)
  *
  * Series: risers, path, radar, crowd, title-race, no-call, wml, lab,
- * knockout. (bracket-compare is not part of this build: it is deferred
+ * knockout, plus the kept formats from the Dec 20, 2026 sample picks
+ * (selection in lib/igKept.js): bracket, one-number, closest-poll,
+ * climb, fortnight, rivalry, explainer, knockout-live.
+ * (bracket-compare is not part of this build: it is deferred
  * to site tranche 2 by the Dec 20, 2026 decision.)
  *
  * Like buildIgPackage.js, this stops at a reviewable package: NOTHING
@@ -30,9 +33,11 @@ const SITE = (process.env.SITE_URL || 'https://smash-react.vercel.app').replace(
 const { eventDay } = require('./lib/eventDay');
 const { loadRanks, runningRecord } = require('./lib/igPackage');
 const S = require('./lib/igSeries');
+const K = require('./lib/igKept');
 const { validateCaption, assertClean } = require('./lib/igGuardrails');
 
-const SERIES = ['risers', 'path', 'radar', 'crowd', 'title-race', 'no-call', 'wml', 'lab', 'knockout'];
+const SERIES = ['risers', 'path', 'radar', 'crowd', 'title-race', 'no-call', 'wml', 'lab', 'knockout',
+  'bracket', 'one-number', 'closest-poll', 'climb', 'fortnight', 'rivalry', 'explainer', 'knockout-live'];
 const pad = (n) => String(n).padStart(2, '0');
 const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -40,6 +45,8 @@ function parseArgs(argv) {
   const args = {
     series: null, date: null, out: null, event: null, tour: null, label: null, takeaway: null,
     data: path.join(ROOT, 'public', 'data'), notes: path.join(ROOT, 'build', 'wml-notes'), site: SITE,
+    pair: null, results: null, bracketFile: null, take: null, winner: null, loser: null,
+    score: null, modelPct: null, conceptJson: null, dayLabel: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -53,6 +60,16 @@ function parseArgs(argv) {
     else if (a === '--data') args.data = argv[++i];
     else if (a === '--notes') args.notes = argv[++i];
     else if (a === '--site') args.site = argv[++i];
+    else if (a === '--pair') args.pair = argv[++i];
+    else if (a === '--results') args.results = argv[++i];
+    else if (a === '--bracket-file') args.bracketFile = argv[++i];
+    else if (a === '--take') args.take = argv[++i];
+    else if (a === '--winner') args.winner = argv[++i];
+    else if (a === '--loser') args.loser = argv[++i];
+    else if (a === '--score') args.score = argv[++i];
+    else if (a === '--model-pct') args.modelPct = argv[++i];
+    else if (a === '--concept-json') args.conceptJson = argv[++i];
+    else if (a === '--day-label') args.dayLabel = argv[++i];
     else throw new Error(`unknown argument: ${a}`);
   }
   if (!args.series) throw new Error('--series is required');
@@ -406,6 +423,183 @@ async function main() {
     hist.episodes = [...past, { date, heroId: sel.hero.id, mechanic: sel.mechanic, contrastId: sel.contrast.id, tour }];
     fs.mkdirSync(path.dirname(historyPath), { recursive: true });
     fs.writeFileSync(historyPath, JSON.stringify(hist, null, 2));
+  }
+
+  // ── THE BRACKET (kept format 1) ─────────────────────────────────────
+  if (args.series === 'bracket') {
+    const bracketSpec = args.bracketFile ? JSON.parse(fs.readFileSync(args.bracketFile, 'utf8')) : {};
+    const results = args.results ? JSON.parse(fs.readFileSync(args.results, 'utf8')) : (bracketSpec.results || null);
+    for (const tour of tours) {
+      const eventObj = titleOdds.events?.[tour];
+      const elo = readTourJson(args.data, tour, 'elo.json', {});
+      const sel = eventObj ? K.selectBracket({ eventObj, elo, pairings: bracketSpec.pairings || null, results }) : null;
+      if (!sel) { holds.push({ code: 'bracket-no-data', tour }); continue; }
+      episode = sel.event;
+      const dir = path.join(outDir, tour);
+      const cover = path.join(dir, '01-cover.png');
+      await kit.igBracketCover(sel, { out: cover, tag: args.label });
+      const predCard = path.join(dir, '02-bracket-prediction.png');
+      await kit.igBracketCard(sel, { out: predCard, edition: 'prediction', tag: args.label });
+      const caption = checkCaption(K.bracketCaption({ sel, record }), 'Enter the bracket.', `bracket ${tour}`);
+      posts.push({ id: `bracket-${tour}-prediction`, title: `The Bracket, prediction - ${sel.event} ${tour.toUpperCase()} - champion call ${sel.champion.name}`, files: [rel(cover), rel(predCard)], caption });
+      if (sel.tracked) {
+        const trackedCard = path.join(dir, '03-bracket-tracked-update.png');
+        await kit.igBracketCard(sel, { out: trackedCard, edition: 'tracked', tag: args.label });
+        const closer = path.join(dir, '04-closer.png');
+        await kit.igBracketCloser(sel, { out: closer, tag: args.label });
+        const tCaption = checkCaption(K.bracketTrackedCaption({ sel, record }), 'Enter the bracket.', `bracket tracked ${tour}`);
+        posts.push({ id: `bracket-${tour}-tracked`, title: `The Bracket, tracked - ${sel.event} ${tour.toUpperCase()} - ${sel.tracked.callsCorrect} of ${sel.tracked.callsTotal} QF calls right`, files: [rel(trackedCard), rel(closer)], caption: tCaption });
+      }
+    }
+  }
+
+  // ── ONE NUMBER (kept format 2) ──────────────────────────────────────
+  if (args.series === 'one-number') {
+    const day = args.date || latestPredDay(preds);
+    if (!day) { console.error('No predictions in the data - nothing to scan.'); process.exit(1); }
+    episode = day;
+    const sel = K.selectOneNumber(preds, day, { event: args.event });
+    if (!sel) { console.error(`One Number holds for ${day}: no call on the slate (every match is a no-call or the slate is empty).`); process.exit(1); }
+    const link = `${args.site}/match/${slugify(sel.name1)}-vs-${slugify(sel.name2)}-${sel.id}`;
+    const f = path.join(outDir, '01-one-number.png');
+    await kit.igOneNumberStory(sel, { out: f, tag: args.label, link });
+    const caption = checkCaption(K.oneNumberCaption({ sel, record: runningRecord(track, day) }), 'Follow for tomorrow\'s calls.', 'one-number');
+    posts.push({ id: 'one-number', title: `One Number - ${sel.event} - ${sel.favName} ${Math.round(sel.favProb * 100)}%`, files: [rel(f)], caption, link });
+  }
+
+  // ── CLOSEST MATCH POLL (kept format 3) ──────────────────────────────
+  if (args.series === 'closest-poll') {
+    const day = args.date || latestPredDay(preds);
+    if (!day) { console.error('No predictions in the data - nothing to scan.'); process.exit(1); }
+    episode = day;
+    const sel = K.selectClosestPoll(preds, day, { event: args.event });
+    if (!sel) { console.error(`Closest Poll holds for ${day}: no call on the slate.`); process.exit(1); }
+    const pf = path.join(outDir, '01-closest-poll.png');
+    await kit.igClosestPollStory(sel.poll, { out: pf, tag: args.label });
+    const rf = path.join(outDir, '02-closest-reveal.png');
+    await kit.igClosestRevealStory(sel.reveal, { out: rf, tag: args.label });
+    const caption = checkCaption(K.closestPollCaption({ sel, record: runningRecord(track, day) }), 'Follow for tomorrow\'s calls.', 'closest-poll');
+    posts.push({
+      id: 'closest-poll', title: `Closest Match Poll - ${sel.reveal.event} - ${sel.reveal.name1} vs ${sel.reveal.name2}`,
+      files: [rel(pf), rel(rf)], caption,
+      note: 'Story 1 carries no model number by construction (its view has no probability field). The native poll sticker is added at posting time in the slot shown. Story 2 is the reveal and carries the number.',
+    });
+  }
+
+  // ── THE CLIMB (kept format 4) ───────────────────────────────────────
+  if (args.series === 'climb') {
+    for (const tour of tours) {
+      const history = readTourJson(args.data, tour, 'elo_history.json', {});
+      const elo = readTourJson(args.data, tour, 'elo.json', {});
+      const sel = K.selectClimb({ history, elo, names: names[tour], ranks: ranks[tour] });
+      if (!sel) { holds.push({ code: 'climb-no-climber', tour, note: `no player gained at least ${K.CLIMB_BAR} Elo over the last ${K.CLIMB_WINDOW} matches` }); continue; }
+      episode = sel.asOf;
+      const dir = path.join(outDir, tour);
+      const mp4 = path.join(dir, '01-the-climb.mp4');
+      const probe = await kit.igClimbReel({ ...sel, tour }, { out: mp4, framesDir: path.join(dir, 'frames-climb') });
+      const caption = checkCaption(K.climbCaption({ sel, record }), 'Follow for tomorrow\'s calls.', `climb ${tour}`);
+      posts.push({ id: `climb-${tour}`, title: `The Climb - ${tour.toUpperCase()} - ${sel.name} +${sel.delta}`, files: [rel(mp4)], caption, media: probe });
+    }
+  }
+
+  // ── ONE PLAYER, ONE FORTNIGHT (kept format 5, FAST) ─────────────────
+  if (args.series === 'fortnight') {
+    for (const tour of tours) {
+      const eventObj = titleOdds.events?.[tour];
+      const sel = eventObj ? K.selectFortnight(eventObj) : null;
+      if (!sel) { holds.push({ code: 'fortnight-no-data', tour }); continue; }
+      episode = `episode ${sel.race.episode}`;
+      const dir = path.join(outDir, tour);
+      const mp4 = path.join(dir, '01-one-player-one-fortnight.mp4');
+      const probe = await kit.igFortnightReel(sel, { out: mp4, framesDir: path.join(dir, 'frames-fortnight') });
+      if (probe.seconds < K.FORTNIGHT_TIMING.minSec || probe.seconds > K.FORTNIGHT_TIMING.maxSec) {
+        throw new Error(`fortnight ${tour}: runtime ${probe.seconds}s is outside the FAST spec of ${K.FORTNIGHT_TIMING.minSec} to ${K.FORTNIGHT_TIMING.maxSec} seconds`);
+      }
+      const caption = checkCaption(K.fortnightCaption({ sel }), 'Follow the race.', `fortnight ${tour}`);
+      posts.push({ id: `fortnight-${tour}`, title: `One Player, One Fortnight - ${sel.race.event} ${tour.toUpperCase()} - ${sel.featured.name}`, files: [rel(mp4)], caption, media: probe });
+    }
+  }
+
+  // ── RIVALRY, BY THE NUMBERS (kept format 6, FAST) ───────────────────
+  if (args.series === 'rivalry') {
+    const h2h = { ...readJson(args.data, 'h2h.json', {}), ...readTourJson(args.data, 'wta', 'h2h.json', {}) };
+    const allNames = new Map([...names.atp, ...names.wta]);
+    const pair = args.pair ? args.pair.split(':') : null;
+    if (pair && pair.length !== 2) throw new Error('--pair must be two player ids joined by a colon, for example sinne:zvere');
+    const sel = K.selectRivalry({ track, h2h, names: allNames, preds }, { pair });
+    if (!sel) { console.error('Rivalry holds: no pair with five graded meetings and a head to head entry (hold: rivalry-no-pair).'); process.exit(1); }
+    episode = `${sel.meetings[0].winnerName} vs ${sel.meetings[0].loserName}`;
+    const mp4 = path.join(outDir, '01-rivalry.mp4');
+    const probe = await kit.igRivalryReel(sel, { out: mp4, framesDir: path.join(outDir, 'frames-rivalry') });
+    const caption = checkCaption(K.rivalryCaption({ sel, record }), 'Follow for tomorrow\'s calls.', 'rivalry');
+    posts.push({ id: 'rivalry', title: `Rivalry, by the Numbers - last ${sel.meetings.length} meetings - ends on ${sel.ending.kind === 'h2h' ? 'the head to head' : 'a current pair price'}`, files: [rel(mp4)], caption, media: probe });
+  }
+
+  // ── PLAIN EXPLAINER (kept format 7) ─────────────────────────────────
+  if (args.series === 'explainer') {
+    const day = args.date || latestPredDay(preds);
+    const custom = args.conceptJson ? JSON.parse(fs.readFileSync(args.conceptJson, 'utf8')) : null;
+    if (custom && !custom.key) custom.key = 'custom';
+    const sel = K.selectExplainer({ custom, preds, day, event: args.event });
+    holds.push(...sel.holds);
+    if (!sel.explainer) {
+      console.error(`Explainer holds: ${JSON.stringify(sel.holds)}`);
+      process.exit(1);
+    }
+    episode = sel.explainer.concept;
+    const f = path.join(outDir, '01-explainer.png');
+    await kit.igExplainerStory(sel.explainer, { out: f, tag: args.label });
+    const caption = checkCaption(K.explainerCaption({ sel }), 'Follow for tomorrow\'s calls.', 'explainer');
+    posts.push({ id: 'explainer', title: `Plain Explainer - ${sel.explainer.concept}`, files: [rel(f)], caption });
+  }
+
+  // ── KNOCKOUT LIVE (kept format 8, v9 standard) ──────────────────────
+  if (args.series === 'knockout-live') {
+    const allNames = new Map([...names.atp, ...names.wta]);
+    const input = {
+      take: args.take, winnerId: args.winner, loserId: args.loser,
+      winnerName: allNames.get(args.winner) || args.winner || '',
+      loserName: allNames.get(args.loser) || args.loser || '',
+      score: args.score || '', modelProb: args.modelPct ? Number(args.modelPct) / 100 : null,
+      eventLabel: args.event || '', dayLabel: args.dayLabel || '',
+    };
+    if (!input.eventLabel) input.eventLabel = preds.predictions?.[0]?.event || '';
+    if (!input.dayLabel) input.dayLabel = args.date || '';
+    const problems = K.validateKnockoutLiveInput(input);
+    if (problems.length) {
+      for (const p of problems) holds.push({ code: p === 'no-motion-take' ? 'no-motion-take' : 'knockout-live-invalid-input', note: p });
+    } else if (!fs.existsSync(args.take)) {
+      holds.push({ code: 'no-motion-take', note: `take file not found: ${args.take}` });
+    } else {
+      const tour = fs.existsSync(path.join(ROOT, 'src', 'assets', 'players-women', `${args.winner}.png`)) ? 'wta' : 'atp';
+      const cutout = path.join(ROOT, 'src', 'assets', tour === 'wta' ? 'players-women' : 'players', `${args.winner}.png`);
+      if (!fs.existsSync(cutout)) {
+        holds.push({ code: 'knockout-live-no-cutout', note: `no repo cutout for winner ${args.winner}` });
+      } else {
+        const { spawnSync } = require('child_process');
+        const mp4 = path.join(outDir, '01-knockout-live.mp4');
+        const workDir = path.join(outDir, 'knockout-live-work');
+        const res = spawnSync('python3', [path.join(__dirname, 'knockoutLive.py'),
+          '--take', args.take, '--winner-cutout', cutout,
+          '--winner-name', input.winnerName, '--loser-name', input.loserName,
+          '--score', input.score, '--model-pct', String(args.modelPct),
+          '--event-label', input.eventLabel, '--day-label', input.dayLabel,
+          '--fonts-dir', path.join(__dirname, 'fonts'), '--work-dir', workDir, '--out', mp4],
+        { encoding: 'utf8' });
+        if (res.status !== 0) {
+          holds.push({ code: 'knockout-live-assembly-failed', note: String(res.stderr || res.stdout || '').slice(-400) });
+        } else {
+          const info = JSON.parse(String(res.stdout).trim().split('\n').pop());
+          episode = `${input.winnerName} def. ${input.loserName}`;
+          posts.push({
+            id: 'knockout-live', title: `Knockout Live (v9 standard) - ${input.winnerName} def. ${input.loserName} ${input.score}`,
+            files: [rel(mp4)], caption: null, media: info.probe,
+            note: `Assembled from an existing motion take with NO new video generation. v9 standard: gradual ${K.KNOCKOUT_LIVE.fadeFrames} frame smoothstep crossfade at the measured settle offset ${JSON.stringify(info.settleOffset)}, final motion frame pixel-identical to the still: ${info.lastMotionFrameIsStill}. Generation cap in production use: ${K.KNOCKOUT_LIVE.generationCapPerDay} per day; the motion graphics Knockout is the fallback. Stories carry no captions.`,
+            assembly: info,
+          });
+        }
+      }
+    }
   }
 
   if (!posts.length) {
