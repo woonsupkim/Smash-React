@@ -1,0 +1,53 @@
+name: Cache keep-warm
+
+# The data refresh (refresh-data.yml) restores the raw match-history cache
+# from actions/cache and rebuilds on top of it. That cache is the line
+# between a cheap run and a stampede: warm, a refresh pulls 1-2 new pages
+# per player; cold, it re-downloads ~1,000 stat pages. GitHub evicts any
+# cache that goes untouched for 7 days, and off-season the refresh fires
+# only on Mondays, which sits right on that edge - one quiet week plus a
+# slow Monday and the first run of a tournament window starts cold. The
+# Dec 18, 2026 local run showed the cost of cold: 953 API calls in a
+# single run, 800 of them fetchSurfaces hitting its 400-per-tour cap while
+# re-deriving surfaces from scratch, against a 10,000-call monthly plan
+# where overage bills real money.
+#
+# This workflow exists only to reset the eviction clock. Twice a week it
+# restores the newest cache under the raw-matches- prefix and saves it
+# back under a fresh key, which both counts as an access and gives the
+# next refresh a newer entry to restore. It checks out the repo solely so
+# the cache path exists in a real workspace; it installs nothing, holds no
+# API key, and makes zero API calls.
+#
+# The refresh's own saves already keep the cache warm inside tournament
+# windows (daily runs), so this matters most in the off-season gaps
+# between the Monday heartbeat runs. The :37 minute matches the other
+# workflows: on-the-hour crons are the most oversubscribed slot on
+# GitHub's scheduler and get dropped under load.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '37 12 * * 3'   # Wednesdays 12:37 UTC
+    - cron: '37 12 * * 6'   # Saturdays 12:37 UTC
+
+jobs:
+  keep-warm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # If every cache has already been evicted there is nothing to
+      # restore; make sure the path exists so the save below still leaves
+      # a (near-empty) entry under the prefix instead of erroring, and the
+      # next refresh at least restores a valid directory.
+      - name: Make sure the cache path exists
+        run: mkdir -p data-pipeline/raw
+
+      - name: Restore the raw match cache and save it back
+        uses: actions/cache@v4
+        with:
+          path: data-pipeline/raw
+          key: raw-matches-keepwarm-${{ github.run_id }}
+          restore-keys: |
+            raw-matches-
