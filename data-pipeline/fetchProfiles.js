@@ -3,6 +3,20 @@
  * ("World No. X, Age Y, ITA"). Country is already cached in match records
  * (countryAcr) so it doesn't need its own fetch - this is just the one
  * field (age) that genuinely needs a fresh API call.
+ *
+ * Weekly gate: birthdays never change and ages move once a year, so a
+ * full pass is worth doing at most once a week per tour. The last
+ * completed run's timestamp lives in the raw cache (profiles-last-run.json,
+ * one file per tour because RAW_DIR is per tour); a run that finds its
+ * tour's stamp under 7 days old logs the skip and exits 0 without any API
+ * calls, leaving player-profiles.json exactly as it was for the compute
+ * steps. The stamp is written only when a run walks the whole missing
+ * list without the spend guard or the failure abort cutting it short, so
+ * a throttled run retries on the next refresh instead of locking itself
+ * out for a week. FORCE_PROFILES=1 or a --force argument bypasses the
+ * gate (a forced run still stamps on success). One accepted cost: the
+ * zero-cost age recompute at the bottom also waits for the next real run,
+ * so a stored age can sit one birthday stale for a few days.
  */
 require('dotenv').config();
 const fs = require('fs');
@@ -21,6 +35,17 @@ if (!API_KEY) {
 }
 
 const budget = require('./lib/apiBudget');
+
+const GATE_PATH = path.join(RAW_DIR, 'profiles-last-run.json');
+const GATE_MS = 7 * 24 * 60 * 60 * 1000;
+const FORCE = process.env.FORCE_PROFILES === '1' || process.argv.includes('--force');
+
+function lastRunAt() {
+  try {
+    const t = Date.parse(JSON.parse(fs.readFileSync(GATE_PATH, 'utf8')).lastRunAt);
+    return Number.isFinite(t) ? t : null;
+  } catch { return null; } // no stamp yet, or an unreadable one: run for real
+}
 
 // Retries transient statuses (rate limit, 5xx) with a growing pause before
 // giving up - keep in step with the same helper in fetch.js. Every attempt
@@ -51,6 +76,11 @@ function ageFromBirthday(birthday) {
 }
 
 async function main() {
+  const last = lastRunAt();
+  if (!FORCE && last != null && Date.now() - last < GATE_MS) {
+    console.log(`Profiles for ${TOUR.toUpperCase()} last completed ${new Date(last).toISOString()} (under 7 days ago) - skipping, cached profiles stand. Set FORCE_PROFILES=1 or pass --force to run anyway.`);
+    return;
+  }
   if (!fs.existsSync(ID_MAP_PATH)) {
     console.error('Missing data-pipeline/raw/player-id-map.json - run fetch.js first.');
     process.exit(1);
@@ -63,13 +93,16 @@ async function main() {
   console.log(`${ids.length} roster players, ${missing.length} need a profile lookup.`);
 
   let consecFails = 0;
+  let aborted = false;
   for (const ourId of missing) {
     if (budget.stopped()) {
       console.warn('Aborting profile lookups: API spend guardrail tripped. Resuming next run.');
+      aborted = true;
       break;
     }
     if (consecFails >= 8) {
       console.warn('Aborting profile lookups: 8 consecutive failures (API down or quota-blocked). Resuming next run.');
+      aborted = true;
       break;
     }
     const apiId = idMap[ourId];
@@ -95,6 +128,13 @@ async function main() {
 
   fs.writeFileSync(OUT_PATH, JSON.stringify(cache, null, 2));
   console.log(`Saved profiles for ${Object.keys(cache).length} players to ${OUT_PATH}`);
+
+  // Stamp the weekly gate only on a run that finished the whole missing
+  // list; an aborted run leaves the old stamp (or none) so the next
+  // refresh picks up where this one stopped.
+  if (!aborted) {
+    fs.writeFileSync(GATE_PATH, JSON.stringify({ tour: TOUR, lastRunAt: new Date().toISOString() }, null, 2));
+  }
 }
 
 main().catch((err) => {

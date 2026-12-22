@@ -14,6 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
 
+const budget = require('./lib/apiBudget');
+
 const TOUR = process.argv[3] || 'atp';
 const PUBLIC_DATA_DIR = path.join(__dirname, '..', 'public', 'data', TOUR === 'wta' ? 'women' : '');
 const HOST = 'tennis-api-atp-wta-itf.p.rapidapi.com';
@@ -26,10 +28,16 @@ if (!API_KEY) {
   process.exit(1);
 }
 
+// Every request passes the spend guardrail (lib/apiBudget) and reports
+// back to it, same as the other fetchers: guard() refuses the call before
+// any money is spent once the monthly reserve floor or the per-run cap
+// trips, and note() counts the attempt either way.
 async function apiGet(urlPath) {
+  budget.guard();
   const res = await fetch(`https://${HOST}${urlPath}`, {
     headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY },
   });
+  budget.note(res);
   if (!res.ok) throw new Error(`${urlPath} -> HTTP ${res.status}`);
   return res.json();
 }
