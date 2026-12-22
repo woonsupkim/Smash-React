@@ -107,7 +107,6 @@ const NAV_GROUPS = [
     items: [
       { to: '/edge', label: 'The Edge · Vs the Market', tourAgnostic: true },
       { to: '/track-record', label: 'The Ledger · Every Call Graded' },
-      { to: '/digests', label: 'The Digests · Every Edition Sent', tourAgnostic: true },
       { to: '/model', label: 'The Engine Room · Model', tourAgnostic: true },
       { to: '/season', label: 'The Rewind · Season', tourAgnostic: true, slamOnly: true },
     ],

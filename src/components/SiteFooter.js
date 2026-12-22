@@ -99,6 +99,7 @@ export default function SiteFooter() {
           <nav className="site-footer-col" aria-label="The Receipts">
             <div className="site-footer-head">The Receipts</div>
             <Link to={prefix('/track-record')}>The Ledger · Every Call Graded</Link>
+            <Link to="/digests">The Digests · Every Edition Sent</Link>
             <Link to="/edge">The Edge · Vs the Market</Link>
             <Link to="/model">The Engine Room · Model</Link>
             <Link to="/season">The Rewind · Season</Link>
