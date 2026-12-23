@@ -16,7 +16,7 @@ const {
   opposingBlock, mostLikelyOpponent, selectPath, pathCaption,
   selectRadar, radarCaption,
   selectPollMatch, gradeCrowd, crowdScoreboard,
-  selectTitleRace, titleRaceReelTour, titleRaceCaption,
+  selectTitleRace, titleRaceReelTour, titleRaceCaption, titleRaceX,
   resolveRaceImagery, raceAssetRel, RACE_SILHOUETTE_ASSET,
   selectNoCall, noCallCaption,
   wmlCandidates, wmlView, validateAnalystNote, wmlCards, wmlCaption,
@@ -208,6 +208,20 @@ test('title race: episode is the snapshot count, entrants carry no invented star
   const cap = titleRaceCaption({ sel });
   assert.ok(cap.includes('projected'));
   assert.equal(validateCaption(cap, { mustInclude: ['Follow the race.'] }).length, 0);
+});
+
+test('title race: episode count stays internal, never in public copy (Dec 23, 2026 ruling)', () => {
+  const sel = selectTitleRace(raceEvent());
+  // The count still exists for package metadata and tracking.
+  assert.equal(sel.episode, 3);
+  const cap = titleRaceCaption({ sel });
+  assert.ok(cap.startsWith('The Title Race: Test Open WTA, projected.'));
+  assert.ok(!/episode/i.test(cap), 'caption must not carry the episode number');
+  assert.ok(!/\bep\.\s*\d/i.test(cap), 'caption must not carry an ep. number');
+  const x = titleRaceX({ sel });
+  assert.ok(x.startsWith('Title Race (WTA):'));
+  assert.ok(!/episode/i.test(x), 'X variant must not carry the episode number');
+  assert.ok(!/\bep\.\s*\d/i.test(x), 'X variant must not carry an ep. number');
 });
 
 test('title race: a changed top five is not captioned as the same five names', () => {

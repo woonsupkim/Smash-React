@@ -3701,7 +3701,7 @@ async function igTitleRaceCard(sel, { out, tag = null }) {
   ${bGhost(pctTxt(sel.favorite.prob), PT_W + 40, 1020, 600)}
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
   ${bTagSvg(tag)}
-  ${bEyebrow(`${sel.event} ${sel.tour} · episode ${sel.episode}${sel.status === 'projection' ? ' · projection' : ''}`, 190)}
+  ${bEyebrow(`${sel.event} ${sel.tour}${sel.status === 'projection' ? ' · projection' : ''}`, 190)}
   ${bHeadline('THE TITLE RACE', 330, 140)}
   ${T('bodyMed', 'the top five, repriced by the simulation every snapshot', 64, 392, fitT('bodyMed', 'the top five, repriced by the simulation every snapshot', 28, PT_W - 128), { fill: B_MUT }).svg}
   </svg>`;
@@ -3709,7 +3709,7 @@ async function igTitleRaceCard(sel, { out, tag = null }) {
   ${rows}
   ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, rPhoto ? rPhoto.textX : 64, 1120, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, PT_W - (rPhoto ? rPhoto.textX : 64) - 64, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
   ${f ? T('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, fPhoto ? fPhoto.textX : 64, 1162, fitT('black', `FALLER: ${f.name.toUpperCase()} -${Math.abs(Math.round(f.delta * 100))}`, 26, PT_W - (fPhoto ? fPhoto.textX : 64) - 64, 2), { fill: B_RED, tracking: 2 }).svg : ''}
-  ${bLower({ left: `EP. ${sel.episode} · ${fmtDate(sel.toDate).toUpperCase()}`, right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
+  ${bLower({ left: `${fmtDate(sel.toDate).toUpperCase()}`, right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}
   </svg>`;
   const layers = [{ input: await bRaster(bg), left: 0, top: 0 }, ...photos, { input: await bRaster(top), left: 0, top: 0 }];
   await renderOnTo(out, await bInkBuf(), layers);
@@ -4042,7 +4042,7 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
     return {
       svg: reelSvgWrap(`
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
-  ${T('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}`, 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('black', `THE TITLE RACE · ${sel.tour.toUpperCase()}`, 64, 200, 26, { fill: B_VOLT, tracking: 3 }).svg}
   ${T('anton', dateLabel, 60, 330, 84, { fill: C_WHITE }).svg}
   ${callout}
   ${bars}
@@ -4066,7 +4066,7 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
     return {
       svg: reelSvgWrap(`
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
-  ${T('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 200, fitT('black', `THE TITLE RACE · EP. ${sel.episode} · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 26, ST_W - 128, 3), { fill: B_VOLT, tracking: 3 }).svg}
+  ${T('black', `THE TITLE RACE · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 200, fitT('black', `THE TITLE RACE · ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 26, ST_W - 128, 3), { fill: B_VOLT, tracking: 3 }).svg}
   ${T('anton', 'THE TABLE NOW', 60, 360, fitT('anton', 'THE TABLE NOW', 110, ST_W - 128), { fill: C_WHITE }).svg}
   ${rows}
   ${r ? T('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, moverTextX(r), 1180, fitT('black', `RISER: ${r.name.toUpperCase()} +${Math.round(r.delta * 100)}`, 26, ST_W - moverTextX(r) - 64, 2), { fill: B_VOLT, tracking: 2 }).svg : ''}
@@ -4081,7 +4081,7 @@ async function igTitleRaceReel(sel, otherSel, { out, framesDir }) {
   ${bTop({ chip: sel.event, chipKind: 'volt' })}
   ${T('anton', 'THE TITLE', 60, 700, fitT('anton', 'THE TITLE', 190, ST_W - 128), { fill: C_WHITE }).svg}
   ${T('anton', 'RACE', 60, 880, 190, { fill: B_VOLT }).svg}
-  ${T('black', `${sel.event.toUpperCase()} ${sel.tour.toUpperCase()} · EPISODE ${sel.episode}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 980, fitT('black', `${sel.event.toUpperCase()} ${sel.tour.toUpperCase()} · EPISODE ${sel.episode}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 27, ST_W - 128, 3), { fill: C_WHITE, tracking: 3 }).svg}
+  ${T('black', `${sel.event.toUpperCase()} ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 64, 980, fitT('black', `${sel.event.toUpperCase()} ${sel.tour.toUpperCase()}${sel.status === 'projection' ? ' · PROJECTION' : ''}`, 27, ST_W - 128, 3), { fill: C_WHITE, tracking: 3 }).svg}
   ${bStoryLower({ left: 'FOLLOW THE RACE', right: ['EVERY CALL PUBLIC · GRADED DAILY'] })}`);
   await writeFrames(framesDir, TOTAL, async (i) => {
     if (i < B1) return bStoryRaster(titleCard());

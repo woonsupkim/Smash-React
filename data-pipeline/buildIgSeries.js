@@ -252,7 +252,7 @@ async function main() {
       // headshot by id, or the shared silhouette when they have none.
       // The renderer resolves by the same rule (lib/igSeries).
       const imagery = S.resolveRaceImagery(sel);
-      posts.push({ id: `title-race-${tour}`, title: `The Title Race ep. ${sel.episode} - ${sel.event} ${tour.toUpperCase()}`, files: [rel(f)], caption, x: S.titleRaceX({ sel }), imagery });
+      posts.push({ id: `title-race-${tour}`, title: `The Title Race - ${sel.event} ${tour.toUpperCase()}`, files: [rel(f)], caption, x: S.titleRaceX({ sel }), imagery });
     }
     const reelTour = S.titleRaceReelTour(sels.atp || null, sels.wta || null);
     if (reelTour && sels[reelTour]) {
@@ -262,7 +262,7 @@ async function main() {
       const mp4 = path.join(outDir, `02-title-race-reel-${reelTour}.mp4`);
       const probe = await kit.igTitleRaceReel(sels[reelTour], other || null, { out: mp4, framesDir });
       posts.push({
-        id: `title-race-reel-${reelTour}`, title: `The Title Race reel ep. ${sels[reelTour].episode} - ${reelTour.toUpperCase()}`,
+        id: `title-race-reel-${reelTour}`, title: `The Title Race reel - ${reelTour.toUpperCase()}`,
         files: [rel(mp4)], caption: posts.find((p) => p.id === `title-race-${reelTour}`)?.caption || null,
         media: probe, imagery: S.resolveRaceImagery(sels[reelTour]),
       });
