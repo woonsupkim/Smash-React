@@ -394,6 +394,9 @@ function selectTitleRace(eventObj) {
   const withId = (m) => ({ ...m, id: idByName.get(m.name) ?? null });
   return {
     event: eventObj.event, tour: eventObj.tour, status: eventObj.status,
+    // Internal snapshot count only (package metadata). The user ruled on
+    // Dec 23, 2026 that it never appears in public copy: caption, X text,
+    // card, or reel frames.
     episode: hist.length, top5, favorite: top5[0],
     prevTop5Names: prev ? Object.keys(prev.odds || {}).slice(0, 5) : null,
     risers: (movement?.risers || []).map(withId), fallers: (movement?.fallers || []).map(withId),
@@ -462,8 +465,8 @@ function titleRaceCaption({ sel }) {
     && sel.prevTop5Names.every((name) => sel.top5.some((p) => p.name === name));
   const lines = [
     sel.status === 'projection'
-      ? `The Title Race, episode ${sel.episode}: ${sel.event} ${sel.tour.toUpperCase()}, projected. ${sel.favorite.name} leads at ${pct(sel.favorite.prob)}.`
-      : `The Title Race, episode ${sel.episode}: ${sel.event} ${sel.tour.toUpperCase()}. ${sel.favorite.name} leads at ${pct(sel.favorite.prob)}.`,
+      ? `The Title Race: ${sel.event} ${sel.tour.toUpperCase()}, projected. ${sel.favorite.name} leads at ${pct(sel.favorite.prob)}.`
+      : `The Title Race: ${sel.event} ${sel.tour.toUpperCase()}. ${sel.favorite.name} leads at ${pct(sel.favorite.prob)}.`,
     r || f ? `The move of the window: ${r ? `${r.name} up ${pointWord(pts(r.delta))} to ${pct(r.to)}` : ''}${r && f ? '; ' : ''}${f ? `${f.name} down ${pointWord(Math.abs(pts(f.delta)))} to ${pct(f.to)}` : ''}.` : '',
     `${sameFive ? 'Same five names, new order' : 'The table now'}: ${sel.top5.map((p) => `${p.name} ${pct(p.prob)}`).join(', ')}.`,
     'The race reruns after every round, from the same simulation that grades our calls.',
@@ -474,7 +477,7 @@ function titleRaceCaption({ sel }) {
 
 function titleRaceX({ sel }) {
   const r = sel.risers[0], f = sel.fallers[0];
-  return `Title Race ep. ${sel.episode} (${sel.tour.toUpperCase()}): ${lastName(sel.favorite.name)} ${pct(sel.favorite.prob)}${r ? ` · riser ${lastName(r.name)} +${pts(r.delta)}` : ''}${f ? ` · faller ${lastName(f.name)} -${Math.abs(pts(f.delta))}` : ''}.`;
+  return `Title Race (${sel.tour.toUpperCase()}): ${lastName(sel.favorite.name)} ${pct(sel.favorite.prob)}${r ? ` · riser ${lastName(r.name)} +${pts(r.delta)}` : ''}${f ? ` · faller ${lastName(f.name)} -${Math.abs(pts(f.delta))}` : ''}.`;
 }
 
 // ── 6 · THE NO CALL ────────────────────────────────────────────────────────
